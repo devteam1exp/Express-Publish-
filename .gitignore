@@ -1,0 +1,50 @@
+# ── Videos (every video file, in every folder — today's and all future ones) ──
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.m4v
+*.avi
+*.mkv
+*.webm
+*.mpg
+*.mpeg
+*.3gp
+*.wmv
+*.flv
+
+# ── Everything people upload through the app (videos, photos, thumbnails) ──
+uploads/
+
+# ── Secrets: NEVER push these ──
+settings.dat
+settings.dat.*
+.env
+.env.*
+!.env.example
+client_secret*.json
+keys.txt
+*token*.txt
+secret_key.txt
+tiktok_state.txt
+x_state.txt
+*_state.txt
+
+# ── Data the app writes while running ──
+publisher.db
+*.db
+upload_stats.json
+youtube_usage.json
+
+# ── Python / system junk ──
+__pycache__/
+*.pyc
+venv/
+.venv/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ── Build output of build.bat (the .exe) ──
+build/
+dist/

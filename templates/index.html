@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Express Publisher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{ if(localStorage.getItem('ep-theme')==='light') document.documentElement.dataset.theme='light'; }catch(e){}</script>
+<style>
+:root{
+  /* Dark mode — "Newsroom Graphite" */
+  --bg:#0C0D0F;--sur:#141519;--sur2:#1B1D22;--sur3:#24272E;
+  --bd:rgba(255,255,255,0.08);--bdhi:rgba(255,255,255,0.16);
+  --txt:#F2F2F0;--mut:#9A9FA8;--dim:#82878F;
+  --red:#E5383B;--reds:rgba(229,56,59,0.14);--redb:rgba(229,56,59,0.45);
+  --grn:#34C77B;--grns:rgba(52,199,123,0.12);
+  --amb:#F2A93B;--ambs:rgba(242,169,59,0.13);
+  --blu:#4C8DFF;--blus:rgba(76,141,255,0.12);
+  --hover:#2B2F37;--shadow:0 8px 24px rgba(0,0,0,.45);
+  --r:10px;--rs:7px;
+  color-scheme:dark;
+}
+/* Light mode — "Paper Light" */
+:root[data-theme="light"]{
+  --bg:#F4F3EF;--sur:#FFFFFF;--sur2:#F7F6F3;--sur3:#ECEAE4;
+  --bd:rgba(20,22,28,0.09);--bdhi:rgba(20,22,28,0.18);
+  --txt:#16181D;--mut:#5B606B;--dim:#63686F;
+  --red:#D3222A;--reds:rgba(211,34,42,0.07);--redb:rgba(211,34,42,0.45);
+  --grn:#0B7A3E;--grns:rgba(11,122,62,0.09);
+  --amb:#935600;--ambs:rgba(147,86,0,0.09);
+  --blu:#1D5FD1;--blus:rgba(29,95,209,0.08);
+  --hover:#E3E0D8;--shadow:0 8px 24px rgba(20,22,28,.12);
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.5;min-height:100vh;overflow:hidden;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:50px;border-bottom:1px solid var(--bd);background:var(--sur);flex-shrink:0;}
+.brand{display:flex;align-items:center;gap:9px;}
+.bmark{width:26px;height:26px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;}
+.bname{font-size:14px;font-weight:500;letter-spacing:-.2px;}
+.bname span{color:var(--mut);font-weight:400;}
+.tbr{display:flex;align-items:center;gap:8px;}
+.bg{background:none;border:1px solid var(--bd);color:var(--mut);border-radius:var(--rs);padding:5px 11px;font-size:12px;cursor:pointer;transition:.12s;}
+.bg:hover{border-color:var(--bdhi);color:var(--txt);}
+.bp{background:var(--red);border:none;color:#fff;border-radius:var(--rs);padding:6px 13px;font-size:12px;font-weight:500;cursor:pointer;}
+.bp:hover{opacity:.88;}
+.bp:disabled{opacity:.35;cursor:not-allowed;}
+.av{width:28px;height:28px;border-radius:50%;background:var(--sur3);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:var(--mut);}
+
+/* LAYOUT */
+.shell{display:grid;grid-template-columns:220px 1fr 330px;height:calc(100vh - 50px);overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{border-right:1px solid var(--bd);background:var(--sur);display:flex;flex-direction:column;overflow-y:auto;padding:10px;}
+.slbl{font-size:10px;font-weight:500;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;padding:10px 8px 4px;}
+.nav{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:var(--rs);cursor:pointer;color:var(--mut);font-size:13px;transition:.12s;border:1px solid transparent;user-select:none;}
+.nav:hover{background:var(--sur2);color:var(--txt);}
+.nav.on{background:var(--reds);color:var(--txt);border-color:var(--redb);}
+.ni{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
+.nbadge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;}
+
+/* MAIN */
+.main{overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px;background:var(--bg);}
+
+/* PAGE TABS */
+.ptabs{display:flex;gap:2px;background:var(--sur);border:1px solid var(--bd);border-radius:var(--rs);padding:3px;width:fit-content;}
+.ptab{padding:5px 14px;border-radius:4px;font-size:12px;font-weight:500;cursor:pointer;color:var(--mut);border:none;background:none;transition:.12s;}
+.ptab.on{background:var(--sur3);color:var(--txt);}
+.pview{display:none;}
+.pview.show{display:flex;flex-direction:column;gap:14px;}
+
+/* CARD */
+/* thumbnail section */
+.tsec{margin-top:14px;border-top:1px solid var(--bd);padding-top:14px;}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.ttitle{font-size:12px;font-weight:600;}
+.tsub{font-size:11px;color:var(--mut);font-weight:400;}
+.tall{display:flex;gap:6px;flex-wrap:wrap;}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+.tcard{background:var(--sur2);border:1px solid var(--bd);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px;}
+.tcard.set{border-color:var(--bdhi);}
+.tch{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.tname{font-size:12px;font-weight:600;}
+.tsize{font-size:10px;color:var(--mut);background:var(--sur3);border-radius:20px;padding:2px 7px;white-space:nowrap;}
+.tprev{position:relative;height:132px;background:var(--sur3);border-radius:var(--rs);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.tprev img{max-width:100%;max-height:132px;border-radius:4px;display:block;}
+.tempty{font-size:11px;color:var(--dim);text-align:center;line-height:1.5;padding:0 6px;}
+.tstat{font-size:10.5px;line-height:1.4;min-height:15px;}
+.tstat.ok{color:var(--grn);} .tstat.warn{color:var(--amb);} .tstat.def{color:var(--mut);}
+.tacts{display:flex;gap:5px;}
+.tbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;background:var(--sur3);border:1px solid var(--bd);color:var(--txt);border-radius:var(--rs);padding:6px 6px;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;transition:.12s;}
+.tbtn:hover{border-color:var(--bdhi);background:var(--hover);}
+.tbtn svg{width:13px;height:13px;flex-shrink:0;}
+.tacts .tbtn{min-width:0;}
+.tx{position:absolute;top:6px;right:6px;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--bd);background:var(--sur3);color:var(--mut);cursor:pointer;padding:0;transition:.12s;}
+.tx svg{width:11px;height:11px;}
+.tx{background:rgba(14,15,17,.75);color:#ddd;border-color:rgba(255,255,255,.2);}
+.tx:hover{color:#fff;border-color:var(--red);background:var(--red);}
+.tchr{display:flex;align-items:center;gap:5px;}
+.tpick{margin-top:12px;background:var(--sur2);border:1px solid var(--bdhi);border-radius:var(--r);padding:12px;}
+/* convert switch */
+.cvrow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--sur2);border:1px solid var(--bd);border-radius:var(--rs);padding:8px 10px;}
+.cvtxt{font-size:11.5px;font-weight:600;}
+.cvsub{font-size:10px;color:var(--mut);font-weight:400;margin-top:2px;line-height:1.35;}
+.sw{position:relative;width:34px;height:19px;flex-shrink:0;}
+.sw input{opacity:0;width:0;height:0;}
+.swk{position:absolute;inset:0;background:var(--sur3);border:1px solid var(--bdhi);border-radius:20px;cursor:pointer;transition:.15s;}
+.swk:before{content:"";position:absolute;width:13px;height:13px;left:2px;top:2px;background:#aaa;border-radius:50%;transition:.15s;}
+.sw input:checked + .swk{background:var(--red);border-color:var(--red);}
+.sw input:checked + .swk:before{transform:translateX(15px);background:#fff;}
+.sw input:disabled + .swk{opacity:.4;cursor:not-allowed;}
+/* schedule list */
+.sfile{max-width:380px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:12.5px;}
+.ssub{font-size:10.5px;color:var(--mut);margin-top:3px;}
+.schips{display:flex;flex-wrap:wrap;gap:4px;}
+.schip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:500;padding:3px 8px;border-radius:20px;border:1px solid var(--bd);background:var(--sur3);color:var(--mut);white-space:nowrap;}
+.schip.ok{color:var(--grn);border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.08);}
+.schip.bad{color:var(--red);border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08);cursor:help;}
+.schip.run{color:var(--blu);border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.08);}
+.slive{height:4px;background:var(--sur3);border-radius:4px;overflow:hidden;margin-top:7px;max-width:380px;}
+.slive>div{height:100%;background:var(--blu);transition:width .4s;}
+.serr{font-size:10.5px;color:var(--red);margin-top:4px;max-width:380px;line-height:1.35;}
+.card{background:var(--sur);border:1px solid var(--bd);border-radius:var(--r);padding:16px 18px;}
+.ctitle{font-size:11px;font-weight:500;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;display:flex;align-items:center;gap:7px;}
+.sn{width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+/* MEDIA TOGGLE */
+.mtog{display:flex;gap:6px;margin-bottom:12px;}
+.mtype{font:inherit;display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--rs);border:1px solid var(--bd);background:var(--sur2);color:var(--mut);font-size:12px;cursor:pointer;transition:.12s;font-weight:500;user-select:none;}
+.mtype:hover{border-color:var(--bdhi);color:var(--txt);}
+.mtype.on{border-color:var(--redb);color:var(--txt);background:var(--reds);}
+
+/* UPLOAD ZONE */
+.uzone{border:1.5px dashed var(--bdhi);border-radius:var(--r);padding:24px 16px;text-align:center;cursor:pointer;transition:.15s;user-select:none;}
+.uzone:hover,.uzone.drag{border-color:var(--red);background:var(--reds);}
+.uzone.ok{border-color:var(--grn);background:var(--grns);}
+.uico{width:40px;height:40px;border-radius:9px;background:var(--sur2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:18px;transition:.15s;}
+.uzone.ok .uico{background:var(--grns);border-color:var(--grn);}
+.ulbl{font-size:13px;font-weight:500;margin-bottom:3px;}
+.uhint{font-size:11px;color:var(--mut);}
+.fmeta{display:none;background:var(--sur2);border:1px solid var(--bd);border-radius:var(--rs);padding:8px 10px;margin-top:10px;align-items:center;gap:10px;}
+.fmeta.show{display:flex;}
+.fthumb{width:46px;height:28px;border-radius:3px;background:var(--sur3);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+
+/* PLATFORM CARDS */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.pc{background:var(--sur2);border:1px solid var(--bd);border-radius:var(--rs);padding:10px;cursor:pointer;transition:.12s;display:flex;align-items:center;gap:8px;user-select:none;}
+.pc:hover{border-color:var(--bdhi);}
+.pc.on{border-color:var(--red);background:var(--reds);}
+.pc.off{opacity:.4;cursor:not-allowed;}
+.pc.off:hover{border-color:var(--bd);}
+.vonly{display:none;font-size:10px;color:var(--amb);margin-left:4px;}
+.pc.off .vonly{display:inline;}
+.pico{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.pico.yt{background:rgba(255,0,0,.13);}
+.pico.fb{background:rgba(24,119,242,.13);}
+.pico.tt{background:rgba(255,255,255,.06);}
+.pico.ig{background:rgba(228,64,95,.13);}
+.pico.x{background:rgba(255,255,255,.08);color:#fff;}
+.pn{font-size:12px;font-weight:500;}
+.pa{font-size:10px;color:var(--mut);}
+.pchk{width:15px;height:15px;border-radius:3px;border:1px solid var(--bdhi);background:none;margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:.12s;}
+.pc.on .pchk{background:var(--red);border-color:var(--red);}
+.pct{display:none;color:#fff;font-size:10px;font-weight:700;}
+.pc.on .pct{display:block;}
+
+/* REQUIREMENTS */
+.reqbox{background:var(--sur2);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;margin-top:10px;}
+.reqtitle{font-size:11px;color:var(--mut);margin-bottom:8px;font-weight:500;}
+.rrow{margin-bottom:7px;}
+.rrow:last-child{margin-bottom:0;}
+.rlbl{font-size:10px;color:var(--dim);margin-bottom:4px;font-weight:500;}
+.rtags{display:flex;gap:5px;flex-wrap:wrap;}
+.rtag{font-size:10px;padding:3px 8px;border-radius:20px;border:1px solid;font-weight:500;}
+.rt-need{background:var(--ambs);border-color:rgba(245,158,11,.3);color:var(--amb);}
+.rt-opt{background:var(--blus);border-color:rgba(59,130,246,.25);color:var(--blu);}
+.rt-lim{background:var(--sur3);border-color:var(--bdhi);color:var(--mut);}
+
+/* FIELDS */
+.fl{margin-bottom:10px;}
+.flbl{font-size:11px;color:var(--mut);margin-bottom:5px;font-weight:500;}
+.fi{width:100%;background:var(--sur2);border:1px solid var(--bd);border-radius:var(--rs);padding:7px 10px;color:var(--txt);font-size:12px;outline:none;transition:.12s;font-family:inherit;}
+.fi:focus{border-color:var(--red);}
+.fi::placeholder{color:var(--dim);}
+textarea.fi{resize:vertical;min-height:70px;line-height:1.6;}
+
+/* CAPTION TABS */
+.ctabs{display:flex;gap:3px;margin-bottom:10px;flex-wrap:wrap;}
+.ctab{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:var(--rs);font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--bd);background:none;color:var(--mut);transition:.12s;}
+.ctab:hover{border-color:var(--bdhi);color:var(--txt);}
+.ctab.on{background:var(--sur2);border-color:var(--bdhi);color:var(--txt);}
+.ctab:disabled{opacity:.28;cursor:not-allowed;}
+.cpan{display:none;}
+.cpan.show{display:block;}
+.chint{font-size:10px;color:var(--dim);margin-bottom:6px;display:flex;align-items:center;gap:4px;}
+.cdot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.char-r{display:flex;justify-content:space-between;margin-top:4px;}
+.cc{font-size:10px;color:var(--dim);}
+.cc.w{color:var(--amb);}
+.cc.o{color:var(--red);}
+
+/* GENERATE BTN */
+.gbtn{width:100%;padding:9px;border-radius:var(--rs);background:none;border:1px solid var(--redb);color:var(--red);font-size:12px;font-weight:500;cursor:pointer;transition:.15s;display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:12px;}
+.gbtn:hover{background:var(--reds);}
+.gbtn:disabled{opacity:.38;cursor:not-allowed;}
+
+/* SCHEDULE TOGGLE */
+.togg-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.tog{width:34px;height:18px;border-radius:9px;background:var(--sur3);border:1px solid var(--bdhi);cursor:pointer;position:relative;transition:.15s;flex-shrink:0;}
+.tog.on{background:var(--red);}
+.togdot{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:.15s;}
+.tog.on .togdot{left:18px;}
+.sched-fs{display:none;gap:8px;}
+/* time picker */
+.tfield{position:relative;}
+.tsel{display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:left;width:100%;}
+.tsel svg{width:14px;height:14px;color:var(--mut);flex-shrink:0;}
+.tpop{display:none;position:absolute;z-index:60;bottom:calc(100% + 6px);right:0;width:380px;max-width:calc(100vw - 32px);background:var(--sur2);border:1px solid var(--bdhi);border-radius:10px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.55);}
+.tpop.show{display:block;}
+.tpl{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px;}
+.tp-h{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
+.tp-m{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;}
+.tp-m .tpb{padding:5px 0;font-size:11.5px;font-variant-numeric:tabular-nums;}
+.tp-h{margin-bottom:12px;}
+.tpb{background:var(--sur3);border:1px solid var(--bd);color:var(--txt);border-radius:6px;padding:6px 0;font-size:11.5px;cursor:pointer;font-family:inherit;}
+.tpb:hover:not(:disabled){border-color:var(--bdhi);}
+.tpb.on{background:var(--red);border-color:var(--red);color:#fff;}
+.tpb:disabled{opacity:.25;cursor:not-allowed;}
+.tpnote{font-size:11px;color:var(--mut);margin-top:10px;line-height:1.45;border-top:1px solid var(--bd);padding-top:8px;}
+/* schedule list */
+.sgroup td{font-size:10.5px;color:var(--mut) !important;text-transform:uppercase;letter-spacing:.06em;padding:14px 8px 4px !important;border-bottom:none !important;}
+a.schip{text-decoration:none;}
+a.schip.ok:hover{background:rgba(34,197,94,.16);}
+.swhen{font-size:12px;color:var(--txt);margin-top:3px;font-weight:500;}
+.snote{font-size:10.5px;color:var(--amb);margin-top:3px;}
+.sched-fs.show{display:flex;}
+.sched-prev{font-size:11px;color:var(--blu);background:var(--blus);border:1px solid rgba(59,130,246,.25);border-radius:var(--rs);padding:7px 10px;display:none;margin-top:8px;}
+.sched-prev.show{display:block;}
+.sbox{display:none;margin-top:12px;padding:12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--sur2);}
+.sbox.show{display:block;}
+.spicks{display:flex;gap:6px;flex-wrap:wrap;}
+.spick{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:20px;border:1px solid var(--bd);background:var(--sur);color:var(--mut);font-size:11px;font-weight:500;cursor:pointer;transition:.12s;}
+.spick:hover{border-color:var(--bdhi);color:var(--txt);}
+.spick.on{border-color:var(--blu);color:var(--txt);background:var(--blus);}
+.spick.on::after{content:"✓";color:var(--blu);font-size:10px;}
+.spick:disabled{opacity:.3;cursor:not-allowed;}
+.sadd{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--blu);background:var(--blus);border:1px solid rgba(59,130,246,.25);border-radius:var(--rs);padding:7px 10px;margin-top:6px;}
+
+/* HISTORY TABLE */
+.htable{width:100%;border-collapse:collapse;}
+.htable th{font-size:10px;font-weight:500;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;padding:6px 10px;text-align:left;border-bottom:1px solid var(--bd);}
+.htable td{font-size:12px;padding:9px 10px;border-bottom:1px solid var(--bd);color:var(--txt);vertical-align:middle;}
+.htable tr:last-child td{border-bottom:none;}
+.htable tbody tr:hover td{background:var(--sur2);}
+.sp{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap;}
+.sp-done{background:var(--grns);color:var(--grn);}
+.sp-sched{background:var(--blus);color:var(--blu);}
+.sp-fail{background:var(--reds);color:var(--red);}
+.pis{display:flex;gap:6px;flex-wrap:wrap;}
+.pism{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--txt);text-decoration:none;border:1px solid transparent;transition:.12s;}
+a.pism{cursor:pointer;}
+a.pism:hover{border-color:var(--bdhi);transform:translateY(-1px);}
+.pism.fail{opacity:.45;border-color:rgba(239,68,68,.5);}
+.hist-empty{text-align:center;padding:28px;color:var(--dim);font-size:13px;}
+
+/* RIGHT PANEL */
+.rp{border-left:1px solid var(--bd);background:var(--sur);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px;}
+.rptitle{font-size:11px;font-weight:500;color:var(--mut);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;}
+.confbox{background:var(--sur2);border:1px solid var(--bd);border-radius:var(--r);padding:13px;display:flex;flex-direction:column;gap:9px;}
+.pills{display:flex;gap:5px;flex-wrap:wrap;}
+.pill{display:flex;align-items:center;gap:3px;background:var(--sur3);border:1px solid var(--bd);border-radius:20px;padding:2px 8px;font-size:10px;color:var(--mut);}
+.pill.on{border-color:var(--redb);color:var(--txt);background:var(--reds);}
+.pw{background:var(--sur2);border-radius:20px;height:3px;overflow:hidden;}
+.pb{height:100%;background:var(--red);border-radius:20px;width:0%;transition:width .4s ease;}
+.pprows{display:flex;flex-direction:column;gap:7px;}
+.pprow{display:flex;align-items:center;gap:8px;font-size:11px;}
+.pplbl{width:76px;color:var(--mut);}
+.ppw{flex:1;background:var(--sur3);border-radius:10px;height:2px;}
+.ppb{height:2px;border-radius:10px;background:var(--red);width:0%;transition:width .5s;}
+.ppb.done{background:var(--grn);}
+.ppst{font-size:10px;min-width:40px;text-align:right;color:var(--dim);}
+.statg{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.stat{background:var(--sur2);border-radius:var(--rs);padding:9px 11px;}
+.stl{font-size:10px;color:var(--mut);margin-bottom:2px;}
+.stv{font-size:19px;font-weight:500;letter-spacing:-.5px;}
+.qitem{background:var(--sur2);border:1px solid var(--bd);border-radius:var(--rs);padding:8px 10px;display:flex;gap:8px;align-items:center;}
+.qtmb{width:40px;height:25px;border-radius:3px;background:var(--sur3);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.qn{font-size:11px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qp{font-size:10px;color:var(--mut);}
+.qst{font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;white-space:nowrap;flex-shrink:0;}
+.qs-done{background:var(--grns);color:var(--grn);}
+.qs-sched{background:var(--blus);color:var(--blu);}
+.success{display:none;background:var(--grns);border:1px solid rgba(34,197,94,.28);border-radius:var(--r);padding:12px 14px;text-align:center;color:var(--grn);font-size:12px;font-weight:500;}
+.success.show{display:block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spin{display:inline-block;animation:spin .7s linear infinite;}
+
+/* ═══════════ UI POLISH (same theme — cleaner spacing, states, small screens) ═══════════ */
+.main{padding:22px 24px;}
+.pview{width:100%;max-width:1000px;margin:0 auto;}
+.ptabs,.nbadge{display:none !important;}                 /* sidebar already has the pages */
+.card{padding:18px 20px;border-radius:12px;transition:border-color .15s;}
+.card:focus-within{border-color:var(--bdhi);}
+.ctitle{font-size:11.5px;margin-bottom:14px;}
+.sn{width:20px;height:20px;font-size:10.5px;transition:background .2s;}
+.ctab:disabled{display:none;}                            /* only the selected platforms */
+.fi{transition:border-color .12s, box-shadow .12s;}
+.fi:focus{outline:none;border-color:var(--redb);box-shadow:0 0 0 3px var(--reds);}
+select.fi{cursor:pointer;}
+select.fi option:disabled{color:#555;}
+button,.nav,.pc,.ctab{-webkit-tap-highlight-color:transparent;}
+button:focus-visible,.nav:focus-visible,a:focus-visible{outline:2px solid var(--redb);outline-offset:2px;}
+.bp{transition:opacity .12s, transform .06s;}
+.bp:active:not(:disabled){transform:scale(.98);}
+.bg:active{transform:scale(.98);}
+.pc{padding:12px;border-radius:9px;transition:border-color .12s, background .12s, transform .06s;}
+.pc:hover{border-color:var(--bdhi);}
+.pc:active{transform:scale(.99);}
+#pubBtn{padding:11px !important;font-size:13.5px !important;border-radius:8px;}
+#pubHint{font-size:11px !important;color:var(--mut) !important;}
+.qempty{font-size:12px;color:var(--mut);background:var(--sur2);border:1px dashed var(--bd);border-radius:var(--rs);padding:14px;text-align:center;}
+.htable td{vertical-align:middle;}
+/* friendly messages instead of browser pop-ups */
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:9999;max-width:380px;}
+.toast{background:var(--sur3);border:1px solid var(--bdhi);border-left:3px solid var(--amb);border-radius:8px;padding:11px 36px 11px 13px;font-size:12.5px;color:var(--txt);box-shadow:0 8px 24px rgba(0,0,0,.45);position:relative;animation:tin .18s ease-out;line-height:1.45;}
+.toast.err{border-left-color:var(--red);}
+.toast.ok{border-left-color:var(--grn);}
+.toast button{position:absolute;top:7px;right:8px;background:none;border:none;color:var(--mut);font-size:14px;cursor:pointer;}
+@keyframes tin{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none;}}
+/* ── smaller screens ── */
+@media (max-width:1280px){ .shell{grid-template-columns:200px 1fr 310px;} }
+@media (max-width:1100px){
+  .shell{grid-template-columns:64px 1fr 300px;}
+  .sidebar{padding:10px 8px;}
+  .sidebar .slbl{font-size:0;padding:8px 0 2px;border-top:1px solid var(--bd);margin-top:6px;}
+  .sidebar .nav{font-size:0;justify-content:center;padding:9px 0;}
+  .sidebar .nav .ni{font-size:16px;}
+  .sidebar .nav span[id^="dot-"]{display:none;}
+  .main{padding:18px;}
+}
+@media (max-width:900px){
+  body{overflow:auto;}
+  .shell{display:flex;flex-direction:column;height:auto;overflow:visible;}
+  .sidebar{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--bd);padding:6px 10px;gap:4px;}
+  .sidebar .slbl,.sidebar .nav.plat{display:none;}
+  .sidebar .nav{font-size:13px;padding:7px 12px;justify-content:flex-start;white-space:nowrap;}
+  .main,.rp{overflow:visible;}
+  .rp{border-left:none;border-top:1px solid var(--bd);}
+}
+@media (max-width:560px){
+  .pgrid{grid-template-columns:1fr;}
+  .main{padding:12px;}
+  .card{padding:14px;}
+}
+
+/* ── Light mode details ── */
+[data-theme="light"] .nav.on{background:#16181D;color:#FFFFFF;border-color:#16181D;}
+[data-theme="light"] .pico.tt,[data-theme="light"] .pico.x{background:var(--sur3);color:var(--txt);}
+[data-theme="light"] .cdot[style*="#e7e9ea"]{background:#16181D !important;}
+[data-theme="light"] .swk:before{background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+[data-theme="light"] .toast{box-shadow:var(--shadow);}
+[data-theme="light"] .tpop{box-shadow:var(--shadow);}
+[data-theme="light"] .tx{background:rgba(255,255,255,.85);color:#16181D;border-color:rgba(20,22,28,.15);}
+[data-theme="light"] select.fi option:disabled{color:#A0A4AB;}
+/* ── Dark mode switch (top right) ── */
+.modebtn{display:inline-flex;align-items:center;gap:8px;background:var(--sur2);border:1px solid var(--bd);color:var(--txt);border-radius:20px;padding:5px 6px 5px 12px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px;transition:border-color .12s;}
+.modebtn:hover{border-color:var(--bdhi);}
+.modebtn svg{width:15px;height:15px;color:var(--mut);}
+.modebtn .mtrack{width:34px;height:20px;border-radius:10px;background:var(--sur3);border:1px solid var(--bdhi);position:relative;flex-shrink:0;transition:background .15s;}
+.modebtn .mtrack:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s;}
+.modebtn[aria-checked="true"] .mtrack{background:var(--red);border-color:var(--red);}
+.modebtn[aria-checked="true"] .mtrack:after{left:16px;}
+@media (prefers-reduced-motion:reduce){.modebtn .mtrack,.modebtn .mtrack:after{transition:none;}}
+@media (max-width:560px){.modebtn .mlabel{display:none;}}
+
+/* ── History + Schedule lists ── */
+.plist{display:flex;flex-direction:column;}
+.lgroup{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:16px 4px 8px;}
+.lgroup span{color:var(--dim);font-weight:500;margin-left:4px;}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:16px;padding:12px 14px;border:1px solid var(--bd);border-radius:var(--r);background:var(--sur2);margin-bottom:8px;transition:border-color .12s;}
+.lrow:hover{border-color:var(--bdhi);}
+.ltime{width:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;border-radius:8px;background:var(--sur3);text-align:center;}
+.ltime b{font-size:15px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;}
+.ltime span{font-size:10.5px;color:var(--mut);margin-top:2px;}
+.ltype{width:40px;height:40px;border-radius:8px;background:var(--sur3);display:flex;align-items:center;justify-content:center;color:var(--mut);}
+.ltype svg{width:18px;height:18px;}
+.linfo{min-width:0;}
+.lname{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lmeta{font-size:11.5px;color:var(--mut);margin-top:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.lmeta svg{width:13px;height:13px;vertical-align:-2px;}
+.ltag{font-size:10.5px;padding:1px 8px;border-radius:10px;background:var(--ambs);color:var(--amb);cursor:help;}
+.lplats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:440px;}
+.lstat{display:flex;align-items:center;gap:10px;justify-content:flex-end;min-width:110px;}
+.srow{grid-template-columns:auto minmax(0,1fr) auto;align-items:start;}
+.srow .ltime{align-self:stretch;}
+.srow .lstat{align-self:center;min-width:170px;}
+.schips2{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.srow .slive,.srow .serr{max-width:520px;}
+.lact{font-size:11.5px !important;padding:5px 11px !important;}
+.pchip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;padding:3px 10px 3px 3px;border-radius:20px;border:1px solid var(--bd);background:var(--sur);color:var(--mut);white-space:nowrap;text-decoration:none;}
+.pchip i{font-style:normal;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:var(--txt);}
+.pchip i svg{width:10px;height:10px;}
+.pchip.ok{color:var(--grn);background:var(--grns);border-color:transparent;}
+.pchip.bad{color:var(--red);background:var(--reds);border-color:var(--redb);cursor:help;}
+.pchip.run{color:var(--blu);background:var(--blus);border-color:transparent;}
+a.pchip.ok:hover{border-color:var(--grn);}
+.sp{font-size:10.5px !important;padding:3px 10px !important;}
+.ltoolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+.lfilters{display:flex;gap:3px;padding:3px;border-radius:9px;background:var(--sur2);border:1px solid var(--bd);margin-left:auto;}
+.lfbtn{font:inherit;font-size:12px;padding:5px 11px;border-radius:7px;border:none;background:none;color:var(--mut);cursor:pointer;}
+.lfbtn.on{background:var(--sur3);color:var(--txt);}
+.lfbtn span{color:var(--dim);margin-left:3px;}
+.lsearch{width:220px;padding:7px 10px !important;font-size:12.5px !important;}
+.hplats .pism{width:30px;height:30px;}
+@media (max-width:900px){
+  .lrow{grid-template-columns:auto minmax(0,1fr);}
+  .lplats,.lstat{grid-column:1/-1;justify-content:flex-start;}
+  .srow .lstat{min-width:0;}
+  .lsearch{width:100%;}
+}
+
+/* ── Sidebar platforms, right panel (matches the design) ── */
+.ni svg{display:block;margin:auto;}
+.nav.plat{padding:7px 10px;font-size:13px;}
+.nav.plat .pnm{flex:1;}
+.pdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block;}
+.nav.plat .pdot{margin:0 5px;opacity:.35;transition:opacity .12s;}
+.nav.plat.sel{color:var(--txt);}
+.nav.plat.sel .pdot{opacity:1;box-shadow:0 0 0 3px var(--sur3);}
+.pstate{font-size:11px;color:var(--dim);}
+.pstate.ok{color:var(--grn);}
+.pstate.bad{color:var(--red);}
+.nav:focus-visible,.pill:focus-visible,.pprow:focus-visible,.stat:focus-visible,.actitem:focus-visible,.linkbtn:focus-visible,.bg:focus-visible{outline:2px solid var(--blu);outline-offset:2px;}
+.tclock{font-size:12px;color:var(--mut);margin-right:6px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.rptitle{font-size:11.5px !important;font-weight:600 !important;letter-spacing:.07em !important;margin-bottom:10px !important;}
+.rprow{display:flex;align-items:center;justify-content:space-between;}
+.linkbtn{font:inherit;font-size:11.5px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--blu);background:none;border:none;cursor:pointer;padding:0;}
+.linkbtn:hover{text-decoration:underline;}
+.confbox{padding:16px !important;gap:12px !important;border-radius:12px !important;}
+#confTitle{font-size:13.5px !important;font-weight:600 !important;}
+.pills{display:flex;flex-wrap:wrap;gap:6px;}
+.pill{font:inherit;font-size:12px !important;padding:5px 10px !important;gap:6px !important;cursor:pointer;background:transparent !important;color:var(--dim) !important;border:1px solid var(--bd) !important;transition:.12s;}
+.pill:hover{border-color:var(--bdhi) !important;color:var(--txt) !important;}
+.pill .pdot{width:7px;height:7px;opacity:.45;}
+.pill.on{background:var(--reds) !important;border-color:var(--redb) !important;color:var(--txt) !important;}
+.pill.on .pdot{opacity:1;}
+.pw{height:6px !important;border-radius:3px !important;}
+.pw .pb{height:6px !important;border-radius:3px !important;}
+#progLbl,#progPct{font-size:12px;}
+.pubbig{width:100%;height:46px;font-size:14.5px !important;font-weight:600 !important;border-radius:10px !important;}
+#pubHint{font-size:12px !important;color:var(--mut) !important;}
+.pprows{gap:4px !important;}
+.pprow{font:inherit;width:100%;display:flex;align-items:center;gap:10px;font-size:12.5px !important;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px);border:none;background:none;border-radius:7px;color:var(--txt);cursor:pointer;text-align:left;transition:background .12s,opacity .12s;}
+.pprow:hover{background:var(--sur2);}
+.pprow.off{opacity:.45;}
+.pplbl{width:76px;color:inherit !important;}
+.ppw{flex:1;display:block;height:5px !important;border-radius:3px !important;}
+.ppb{display:block;height:5px !important;border-radius:3px !important;}
+.ppst{min-width:56px !important;font-size:11.5px !important;}
+.statg{gap:8px !important;}
+.stat{font:inherit;text-align:left;border:1px solid transparent;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:12px !important;border-radius:10px !important;color:var(--txt);transition:border-color .12s,transform .06s;}
+.stat:hover{border-color:var(--bdhi);}
+.stat:active{transform:scale(.98);}
+.stl{font-size:11.5px !important;margin:0 !important;}
+.stv{font-size:22px !important;font-weight:600 !important;font-variant-numeric:tabular-nums;}
+.actlist{display:flex;flex-direction:column;gap:6px;}
+.actitem{font:inherit;display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--sur2);color:var(--txt);cursor:pointer;text-align:left;transition:border-color .12s;}
+.actitem:hover{border-color:var(--bdhi);}
+.acticon{width:30px;height:30px;border-radius:7px;background:var(--sur3);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.acticon svg{width:15px;height:15px;}
+.actinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.actname{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.actmeta{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--mut);}
+.actmeta i{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.actmeta span{margin-left:4px;}
+.rbtn{display:inline-flex;align-items:center;gap:6px;font-size:12px !important;padding:6px 11px !important;}
+.rbtn.spin .rico{animation:rspin .7s linear infinite;}
+.rbtn:disabled{opacity:.7;cursor:default;}
+@keyframes rspin{to{transform:rotate(360deg);}}
+@media (max-width:1100px){ .tclock{display:none;} .sidebar .nav.plat .pstate,.sidebar .nav.plat .pnm{display:none;} .sidebar .nav.plat .pdot{margin:0;} }
+.mtypes,#pv-upload .mtype{gap:6px !important;}
+.mtype svg{flex-shrink:0;}
+
+/* ── Responsive ── */
+@media (min-width:1600px){ .shell{grid-template-columns:240px 1fr 360px;} }
+.mbar{display:none;}
+@media (max-width:900px){
+  body:not([data-page="upload"]) .rp{display:none;}          /* publish panel only on the Upload page */
+  body[data-page="upload"]{padding-bottom:76px;}
+  body[data-page="upload"] .mbar{display:flex;}
+  .rp>div:first-child{display:none;}                         /* the bottom bar replaces the Publish box */
+  .mbar{position:fixed;left:0;right:0;bottom:0;z-index:50;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--sur);border-top:1px solid var(--bd);box-shadow:0 -6px 18px rgba(0,0,0,.18);}
+  .mbinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+  #mbLbl{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mbpw{height:4px;border-radius:2px;background:var(--sur3);overflow:hidden;}
+  #mbPb{height:100%;width:0;background:var(--red);transition:width .4s;}
+  #mbBtn{flex-shrink:0;min-width:140px;height:42px;font-size:14px;font-weight:600;border-radius:8px;}
+  #mbBtn.stop{background:transparent;color:var(--red);border:1px solid var(--red);}
+  .lsearch{flex:1 1 180px;width:auto !important;min-width:0;}
+  #pv-tokens input{min-width:0;}
+  #pv-tokens div[style*="display:flex"]{flex-wrap:wrap;}
+}
+@media (max-width:560px){
+  .topbar{padding:0 12px;}
+  .sidebar{padding:4px 6px !important;gap:2px !important;overflow-x:visible !important;}
+  .sidebar .nav{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:7px 2px !important;font-size:11px !important;justify-content:center !important;text-align:center;white-space:nowrap;}
+  .sidebar .nav .ni{width:auto;}
+  .sidebar .nav .nbadge{display:none;}
+  .ctitle{flex-wrap:wrap;}
+  .ltoolbar .lfilters{margin-left:0;}
+  /* history row: icon + name on top, logos + status below */
+  .lrow{grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;padding:12px;}
+  .lrow .ltype{grid-row:1;grid-column:1;}
+  .lrow .linfo{grid-row:1;grid-column:2/4;}
+  .lrow .lplats{grid-row:2;grid-column:1/3;justify-content:flex-start;max-width:none;}
+  .lrow .lstat{grid-row:2;grid-column:3;min-width:0;justify-content:flex-end;}
+  /* schedule card: time + status on top, details below */
+  .lrow.srow{grid-template-columns:minmax(0,1fr) auto;}
+  .srow .ltime{grid-row:1;grid-column:1;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:8px;width:auto;background:none;padding:0;align-self:center !important;}
+  .srow .ltime b{font-size:15px;}
+  .srow .lstat{grid-row:1;grid-column:2;min-width:0 !important;}
+  .srow .linfo{grid-row:2;grid-column:1/-1;}
+}
+/* Platforms in the sidebar, Publish box and Platform status are info only (choose platforms in step 2) */
+.nav.plat{cursor:default !important;color:var(--txt);}
+.nav.plat:hover{background:none !important;color:var(--txt);}
+.nav.plat .pdot{opacity:1 !important;box-shadow:none !important;}
+.pill{cursor:default !important;}
+.pill:hover{border-color:var(--bd) !important;color:var(--dim) !important;}
+.pill.on:hover{border-color:var(--redb) !important;color:var(--txt) !important;}
+.pprow{cursor:default !important;}
+.pprow:hover{background:none !important;}
+.pprow.link{cursor:pointer !important;}
+.pprow.link .ppst{text-decoration:underline;}
+.cfield{margin-bottom:10px;}
+.cfield:last-child{margin-bottom:0;}
+.clbl{display:block;font-size:11.5px;font-weight:600;color:var(--mut);margin-bottom:5px;}
+.cnote{font-size:10px;color:var(--dim);}
+.cpan textarea.fi{min-height:96px;}
+.fi.bad{border-color:var(--red) !important;box-shadow:0 0 0 3px var(--reds);}
+.ctab.need::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:2px;}
+.schedbtn{width:100%;height:38px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px !important;font-weight:600;border-radius:10px !important;}
+.schedbtn:disabled{opacity:.45;cursor:default;}
+.smodal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;}
+.smodal.show{display:flex;}
+.sdialog{width:min(520px,100%);background:var(--sur);border:1px solid var(--bd);border-radius:14px;padding:18px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.35);}
+.smhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.smhead b{display:flex;align-items:center;gap:8px;font-size:15px;}
+.smx{background:none;border:none;color:var(--mut);font-size:16px;cursor:pointer;padding:4px 6px;border-radius:6px;}
+.smx:hover{background:var(--sur2);color:var(--txt);}
+.smsub{font-size:12px;color:var(--mut);margin-bottom:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.smfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+.smfoot .bp{min-width:150px;}
+#mbSched{flex-shrink:0;height:42px;width:46px;display:flex;align-items:center;justify-content:center;padding:0 !important;border-radius:8px;}
+#mbSched:disabled{opacity:.45;}
+/* Official Instagram icon file (static/instagram.png); shows ◎ if the file is missing */
+.iglogo{width:16px;height:16px;object-fit:contain;vertical-align:-3px;display:inline-block;}
+.ctab .iglogo{width:13px;height:13px;vertical-align:-2px;}
+.pism .iglogo,.pchip .iglogo{width:12px;height:12px;vertical-align:middle;}
+.ytfmt{display:none;margin-top:12px;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--sur2);}
+.ytfmt.show{display:block;}
+.ytfl{font-size:12px;font-weight:600;margin-bottom:8px;}
+.ytfl span{font-weight:400;color:var(--mut);}
+.ytfo{display:flex;gap:8px;flex-wrap:wrap;}
+.ytfb{font:inherit;flex:1 1 160px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--sur);color:var(--txt);cursor:pointer;text-align:left;}
+.ytfb b{font-size:13px;}
+.ytfb span{font-size:11px;color:var(--mut);}
+.ytfb.on{border-color:var(--red);background:var(--reds);}
+.ytfb:focus-visible{outline:2px solid var(--blu);outline-offset:2px;}
+.tkintro{font-size:12px;color:var(--mut);margin-bottom:16px;line-height:1.55;}
+.tkintro code{background:var(--sur3);padding:1px 6px;border-radius:4px;}
+.tkgroups{display:flex;flex-direction:column;gap:14px;}
+.tkg{border:1px solid var(--bd);border-radius:12px;background:var(--sur2);padding:14px 16px;}
+.tkgh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;flex-wrap:wrap;}
+.tkgt{font-size:14px;font-weight:600;}
+.tkga{display:flex;align-items:center;gap:10px;}
+.tkst{font-size:12px;font-weight:500;}
+.tkst.ok{color:var(--grn);} .tkst.no{color:var(--mut);}
+.tkconn{text-decoration:none;font-size:12px !important;padding:6px 12px !important;white-space:nowrap;}
+.tkfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 16px;}
+.tkf label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;}
+.tkopt{font-weight:400;color:var(--dim);font-size:11px;}
+.tkrow{display:flex;gap:6px;align-items:center;}
+.tkrow .fi{flex:1;min-width:0;font-size:12.5px;}
+.tkrow .fi.mono{font-family:ui-monospace,Consolas,monospace;}
+.tkeye,.tkclr{flex-shrink:0;font:inherit;font-size:11.5px;padding:6px 8px;border-radius:7px;border:1px solid var(--bd);background:var(--sur);color:var(--mut);cursor:pointer;}
+.tkeye:hover,.tkclr:hover{color:var(--txt);border-color:var(--bdhi);}
+.tkhelp{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.45;}
+.tkbar{position:sticky;bottom:0;display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:16px;padding:12px 0 2px;background:linear-gradient(transparent,var(--sur) 30%);}
+.tkbar .bp{min-width:160px;height:40px;}
+.tkbar .bp:disabled{opacity:.5;}
+.tkmsg{font-size:12px;} .tkmsg.ok{color:var(--grn);} .tkmsg.bad{color:var(--red);}
+</style>
+</head>
+<body data-page="upload">
+
+<div class="topbar">
+  <div class="brand">
+    <div class="bmark">EN</div>
+    <div class="bname">Express <span>Publisher</span></div>
+  </div>
+  <div class="tbr">
+    <span class="tclock" id="tclock" aria-label="Current time"></span>
+    <button type="button" class="modebtn" id="modeBtn" role="switch" aria-checked="true" onclick="toggleTheme()" title="Switch between dark and light mode">
+      <svg id="modeIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <span class="mlabel" id="modeLbl">Dark mode</span>
+      <span class="mtrack" aria-hidden="true"></span>
+    </button>
+  </div>
+</div>
+
+<div class="shell">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="slbl">Pages</div>
+  <div class="nav on" onclick="goPage('upload')"><span class="ni"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span> Upload <span class="nbadge" id="uploadBadge">New</span></div>
+  <div class="nav" onclick="goPage('schedule')"><span class="ni"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span> Schedule</div>
+  <div class="nav" onclick="goPage('history')"><span class="ni"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span> History</div>
+  <div class="slbl">Platforms</div>
+  <div class="nav plat" id="sbp-yt"><span class="pdot" style="background:#FF3B30"></span><span class="pnm">YouTube</span><span class="pstate" id="dot-yt">…</span></div>
+  <div class="nav plat" id="sbp-fb"><span class="pdot" style="background:#3B82F6"></span><span class="pnm">Facebook</span><span class="pstate" id="dot-fb">…</span></div>
+  <div class="nav plat" id="sbp-tt"><span class="pdot" style="background:#25F4EE"></span><span class="pnm">TikTok</span><span class="pstate" id="dot-tt">…</span></div>
+  <div class="nav plat" id="sbp-ig"><span class="pdot" style="background:#E1306C"></span><span class="pnm">Instagram</span><span class="pstate" id="dot-ig">…</span></div>
+  <div class="nav plat" id="sbp-x"><span class="pdot" style="background:#9CA3AF"></span><span class="pnm">X (Twitter)</span><span class="pstate" id="dot-x">…</span></div>
+  <div class="slbl">Account</div>
+  <div class="nav" id="nav-tokens" onclick="goPage('tokens')"><span class="ni"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg></span> API Tokens</div>
+</nav>
+
+<!-- MAIN AREA -->
+<main class="main">
+
+  <div class="ptabs">
+    <button class="ptab on" id="ptab-upload" onclick="goPage('upload')">Upload</button>
+    <button class="ptab" id="ptab-schedule" onclick="goPage('schedule')">Schedule</button>
+    <button class="ptab" id="ptab-history" onclick="goPage('history')">History</button>
+  </div>
+
+  <!-- ══════════ UPLOAD PAGE ══════════ -->
+  <div class="pview show" id="pv-upload">
+
+    <!-- STEP 1: MEDIA TYPE + FILE -->
+    <div class="card">
+      <div class="ctitle"><span class="sn">1</span> Select media type &amp; upload</div>
+      <div class="mtog">
+        <button type="button" class="mtype on" id="mt-video" onclick="setMedia('video')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2"/></svg>Video</button>
+        <button type="button" class="mtype" id="mt-image" onclick="setMedia('image')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Photo</button>
+      </div>
+      <div class="uzone" id="dropzone"
+        onclick="document.getElementById('fi').click()"
+        ondragover="doDrag(event,'over')"
+        ondragleave="doDrag(event,'leave')"
+        ondrop="doDrag(event,'drop')">
+        <div class="uico" id="uico">📹</div>
+        <div class="ulbl" id="ulbl">Drop file here or click to browse</div>
+        <div class="uhint" id="uhint">MP4, MOV, AVI — up to 2 GB</div>
+      </div>
+      <input type="file" id="fi" accept=".mp4,.mov,.m4v,.avi,.mkv,.webm,.mpg,.mpeg,.3gp,.wmv,.flv" style="display:none" onchange="onFile(this)">
+      <div class="fmeta" id="fmeta">
+        <div class="fthumb" id="fthumb">🎞</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="fname">—</div>
+          <div style="font-size:11px;color:var(--mut);" id="fsize">—</div>
+        </div>
+        <button class="bg" onclick="clearFile()" style="font-size:11px;padding:3px 9px;">Remove</button>
+      </div>
+
+    </div>
+
+    <!-- STEP 2: PLATFORMS -->
+    <div class="card">
+      <div class="ctitle"><span class="sn">2</span> Select platforms</div>
+      <div class="pgrid">
+        <div class="pc on" id="pc-yt" onclick="toggleP('yt')">
+          <div class="pico yt">▶</div>
+          <div><div class="pn">YouTube</div><div class="pa">Express YT Acc <span id="ytUsage"></span></div></div>
+          <div class="pchk"><span class="pct">✓</span></div>
+        </div>
+        <div class="pc" id="pc-fb" onclick="toggleP('fb')">
+          <div class="pico fb">f</div>
+          <div><div class="pn">Facebook</div><div class="pa">Express FB Acc</div></div>
+          <div class="pchk"><span class="pct">✓</span></div>
+        </div>
+        <div class="pc on" id="pc-tt" onclick="toggleP('tt')">
+          <div class="pico tt">♪</div>
+          <div><div class="pn">TikTok</div><div class="pa">Express TT Acc</div></div>
+          <div class="pchk"><span class="pct">✓</span></div>
+        </div>
+        <div class="pc" id="pc-ig" onclick="toggleP('ig')">
+          <div class="pico ig"><img class="iglogo" src="/static/instagram.png" alt="" onerror="this.replaceWith('◎')"></div>
+          <div><div class="pn">Instagram</div><div class="pa">Express IG Acc</div></div>
+          <div class="pchk"><span class="pct">✓</span></div>
+        </div>
+        <div class="pc" id="pc-x" onclick="toggleP('x')">
+          <div class="pico x"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" style="vertical-align:-2px;"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20z"/></svg></div>
+          <div><div class="pn">X (Twitter)</div><div class="pa">Express X Acc</div></div>
+          <div class="pchk"><span class="pct">✓</span></div>
+        </div>
+      </div>
+      <!-- YouTube: Short or regular video (only for vertical/square videos up to 3 min) -->
+      <div class="ytfmt" id="ytFmt" role="radiogroup" aria-label="Upload to YouTube as">
+        <div class="ytfl">YouTube: upload as <span id="ytFmtInfo"></span></div>
+        <div class="ytfo">
+          <button type="button" class="ytfb on" id="ytf-short" role="radio" aria-checked="true" onclick="setYtFmt('short')"><b>Short</b><span>Shorts feed · vertical</span></button>
+          <button type="button" class="ytfb" id="ytf-video" role="radio" aria-checked="false" onclick="setYtFmt('video')"><b>Regular video</b><span>16:9 copy with black side bars</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: CAPTIONS (typed by the user) + THUMBNAILS -->
+    <div class="card">
+      <div class="ctitle"><span class="sn">3</span> Description / captions</div>
+      <!-- AI captions switched off: users write their own captions -->
+      <div id="aiBox" style="display:none;">
+      <div class="fl">
+        <div class="flbl">News topic or headline</div>
+        <input class="fi" id="topicIn" type="text" placeholder="e.g. breaking — heavy flooding hits Karachi, thousands displaced">
+      </div>
+      <div class="fl">
+        <div class="flbl">Extra context (optional)</div>
+        <textarea class="fi" id="extraIn" style="min-height:48px;" placeholder="Any extra details for the AI to include…"></textarea>
+      </div>
+      <button class="gbtn" id="genBtn" onclick="genCaptions()">
+        <span id="gico">✦</span><span id="gtxt">Generate AI captions per platform</span>
+      </button>
+      </div>
+      <div class="ctabs">
+        <button class="ctab on"  id="ct-yt" onclick="swCap('yt')">▶ YouTube</button>
+        <button class="ctab"     id="ct-fb" onclick="swCap('fb')" disabled>📘 Facebook</button>
+        <button class="ctab on-s" id="ct-tt" onclick="swCap('tt')">♪ TikTok</button>
+        <button class="ctab"     id="ct-ig" onclick="swCap('ig')" disabled><img class="iglogo" src="/static/instagram.png" alt="" onerror="this.replaceWith('◎')"> Instagram</button>
+        <button class="ctab"     id="ct-x" onclick="swCap('x')" disabled><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" style="vertical-align:-2px;"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20z"/></svg> X</button>
+      </div>
+      <div id="capEmpty" style="display:none;font-size:12px;color:var(--mut);background:var(--sur2);border:1px dashed var(--bd);border-radius:var(--rs);padding:14px;text-align:center;">Select a platform in step 2 to write its caption</div>
+      <div class="cpan show" id="cap-yt">
+        <div class="chint"><span class="cdot" style="background:#ff0000;"></span><span id="ch-yt"></span></div>
+        <div class="cfield" id="tf-yt">
+          <label class="clbl" for="ttl-yt">Title <span style="color:var(--red);">*</span></label>
+          <input class="fi" id="ttl-yt" type="text" maxlength="100" oninput="cntT('yt')" autocomplete="off">
+          <div class="char-r"><span class="cnote" id="tn-yt"></span><span class="cc" id="cct-yt"></span></div>
+        </div>
+        <div class="cfield">
+          <label class="clbl" for="txt-yt" id="dl-yt">Caption</label>
+          <textarea class="fi" id="txt-yt" oninput="cnt('yt')"></textarea>
+          <div class="char-r"><span class="cnote" id="dn-yt"></span><span class="cc" id="cc-yt"></span></div>
+        </div>
+      </div>
+      <div class="cpan" id="cap-fb">
+        <div class="chint"><span class="cdot" style="background:#1877f2;"></span><span id="ch-fb"></span></div>
+        <div class="cfield">
+          <label class="clbl" for="txt-fb" id="dl-fb">Caption</label>
+          <textarea class="fi" id="txt-fb" oninput="cnt('fb')"></textarea>
+          <div class="char-r"><span class="cnote" id="dn-fb"></span><span class="cc" id="cc-fb"></span></div>
+        </div>
+      </div>
+      <div class="cpan" id="cap-tt">
+        <div class="chint"><span class="cdot" style="background:#ff004f;"></span><span id="ch-tt"></span></div>
+        <div class="cfield">
+          <label class="clbl" for="txt-tt" id="dl-tt">Caption</label>
+          <textarea class="fi" id="txt-tt" oninput="cnt('tt')"></textarea>
+          <div class="char-r"><span class="cnote" id="dn-tt"></span><span class="cc" id="cc-tt"></span></div>
+        </div>
+      </div>
+      <div class="cpan" id="cap-ig">
+        <div class="chint"><span class="cdot" style="background:#e1306c;"></span><span id="ch-ig"></span></div>
+        <div class="cfield">
+          <label class="clbl" for="txt-ig" id="dl-ig">Caption</label>
+          <textarea class="fi" id="txt-ig" oninput="cnt('ig')"></textarea>
+          <div class="char-r"><span class="cnote" id="dn-ig"></span><span class="cc" id="cc-ig"></span></div>
+        </div>
+      </div>
+      <div class="cpan" id="cap-x">
+        <div class="chint"><span class="cdot" style="background:#e7e9ea;"></span><span id="ch-x"></span></div>
+        <div class="cfield">
+          <label class="clbl" for="txt-x" id="dl-x">Caption</label>
+          <textarea class="fi" id="txt-x" oninput="cnt('x')"></textarea>
+          <div class="char-r"><span class="cnote" id="dn-x"></span><span class="cc" id="cc-x"></span></div>
+        </div>
+      </div>
+
+      <!-- THUMBNAIL / COVER (videos only) -->
+      <div id="thumbBox" class="tsec" style="display:none;margin-top:14px;">
+        <div class="thead">
+          <div class="ttitle">🖼 Thumbnails <span class="tsub">— optional, each platform separately</span></div>
+          <div class="tall">
+            <button class="bg" id="allImgBtn" style="font-size:11px;" onclick="pickImage(null)">📷 Same image for all</button>
+            <button class="bg" id="allFrameBtn" style="font-size:11px;" onclick="openFramePicker(null)">🎞 Same frame for all</button>
+            <button class="bg" style="font-size:11px;display:none;" id="thumbClear" onclick="clearThumb()">✕ Clear all</button>
+          </div>
+        </div>
+        <input type="file" id="thumbFile" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="onThumbFile(this)">
+        <div id="thumbPreviews" class="tgrid"></div>
+        <div id="framePicker" class="tpick" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:600;">🎞 Pick a frame <span id="frameTarget" class="tsub"></span></div>
+            <button class="tbtn x" onclick="document.getElementById('framePicker').style.display='none'">✕</button>
+          </div>
+          <video id="thumbVideo" muted playsinline preload="auto" style="width:100%;max-height:260px;background:#000;border-radius:var(--rs);"></video>
+          <input type="range" id="frameSlider" min="0" max="0" step="0.1" value="0" style="width:100%;margin-top:8px;" oninput="seekFrame(this.value)">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);">
+            <span id="frameTime">0.0 s</span>
+            <button class="bp" id="useFrameBtn" style="font-size:11px;padding:5px 14px;" onclick="useFrame()">Use this frame</button>
+          </div>
+        </div>
+        <div id="thumbStatus" style="font-size:11px;color:var(--mut);margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <div class="success" id="successMsg"></div>
+
+  </div><!-- end upload page -->
+
+  <!-- ══════════ SCHEDULE PAGE ══════════ -->
+  <div class="pview" id="pv-schedule">
+    <div class="card">
+      <div class="ctitle" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Scheduled posts</span>
+        <button type="button" class="bg rbtn" onclick="refreshBtn(this,renderSchedTable)" title="Load the latest status"><svg class="rico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Refresh</button>
+      </div>
+      <div style="font-size:11px;color:var(--mut);margin:-4px 0 10px;">Saved on the server — they still go out after a restart, as long as the app is running at that time (plus ngrok for Instagram images and custom covers).</div>
+      <div id="schedTable">
+        <div id="schedBody" class="plist"></div>
+        <div class="hist-empty" id="schedEmpty" style="display:none;">No scheduled posts yet — use the Upload page to schedule a post.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ TOKENS PAGE ══════════ -->
+  <div class="pview" id="pv-tokens">
+    <div class="card">
+      <div class="ctitle">API Tokens &amp; Settings</div>
+      <div class="tkintro">
+        Everything is saved <b>encrypted on this PC</b> in <code id="tkFile">settings.dat</code> next to the app — only this Windows user can read it.
+        Secrets are never shown again (only the last 4 characters). To change one, type the new value. Press <b>Save</b> when done — no restart needed.
+      </div>
+      <div id="setGroups" class="tkgroups"><div class="hist-empty">Loading…</div></div>
+      <div class="tkbar">
+        <span id="tkMsg" class="tkmsg" role="status"></span>
+        <button type="button" class="bp" id="tkSave" onclick="saveSettings()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ HISTORY PAGE ══════════ -->
+  <div class="pview" id="pv-history">
+    <div class="card">
+      <div class="ltoolbar">
+        <div class="ctitle" style="margin:0;">Upload history</div>
+        <div class="lfilters" role="group" aria-label="Show">
+          <button type="button" class="lfbtn on" id="hf-all" onclick="setHistFilter('all')">All<span id="hc-all"></span></button>
+          <button type="button" class="lfbtn" id="hf-done" onclick="setHistFilter('done')">Done<span id="hc-done"></span></button>
+          <button type="button" class="lfbtn" id="hf-fail" onclick="setHistFilter('fail')">Failed<span id="hc-fail"></span></button>
+        </div>
+        <input class="fi lsearch" id="histSearch" type="search" placeholder="Search file name" aria-label="Search history by file name" oninput="histQuery=this.value;renderHistory()">
+        <button type="button" class="bg rbtn" onclick="refreshBtn(this,loadHistory)" title="Load the latest history"><svg class="rico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Refresh</button>
+      </div>
+      <div id="histBody" class="plist"></div>
+      <div id="histEmpty" class="hist-empty" style="display:none;">No uploads yet.</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- RIGHT PANEL -->
+<aside class="rp">
+
+  <div>
+    <div class="rptitle">Publish</div>
+    <div class="confbox">
+      <div style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="confTitle">No file selected</div>
+      <div class="pills">
+        <span class="pill on" id="pl-yt"><span class="pdot" style="background:#FF3B30"></span>YouTube</span>
+        <span class="pill" id="pl-fb"><span class="pdot" style="background:#3B82F6"></span>Facebook</span>
+        <span class="pill on" id="pl-tt"><span class="pdot" style="background:#25F4EE"></span>TikTok</span>
+        <span class="pill" id="pl-ig"><span class="pdot" style="background:#E1306C"></span>Instagram</span>
+        <span class="pill" id="pl-x"><span class="pdot" style="background:#9CA3AF"></span>X</span>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-bottom:4px;">
+          <span id="progLbl">Waiting</span><span id="progPct">0%</span>
+        </div>
+        <div class="pw"><div class="pb" id="mainPb"></div></div>
+        <div id="timeInfo" style="font-size:11px;color:var(--mut);margin-top:6px;text-align:center;display:none;"></div>
+      </div>
+      <button class="bp pubbig" id="pubBtn" onclick="doPublish()" disabled>Publish now</button>
+      <button type="button" class="bg schedbtn" id="schedBtn" onclick="openSched()" disabled title="Pick a date and time for this post"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Schedule for later</button>
+      <button id="stopBtn" onclick="stopUpload()" style="display:none;width:100%;padding:8px;font-size:12px;font-weight:600;background:transparent;color:var(--red);border:1px solid var(--red);border-radius:var(--rs);cursor:pointer;">■ Stop uploading</button>
+      <div style="font-size:10px;color:var(--dim);text-align:center;" id="pubHint">Upload a file first</div>
+      <div id="sAdded"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="rptitle">Platform status</div>
+    <div class="pprows">
+      <div class="pprow" id="pr-yt" onclick="statusRowClick('yt')"><span class="pplbl">YouTube</span><span class="ppw"><span class="ppb" id="pb-yt"></span></span><span class="ppst" id="ps-yt">—</span></div>
+      <div class="pprow" id="pr-fb" onclick="statusRowClick('fb')"><span class="pplbl">Facebook</span><span class="ppw"><span class="ppb" id="pb-fb"></span></span><span class="ppst" id="ps-fb">—</span></div>
+      <div class="pprow" id="pr-tt" onclick="statusRowClick('tt')"><span class="pplbl">TikTok</span><span class="ppw"><span class="ppb" id="pb-tt"></span></span><span class="ppst" id="ps-tt">—</span></div>
+      <div class="pprow" id="pr-ig" onclick="statusRowClick('ig')"><span class="pplbl">Instagram</span><span class="ppw"><span class="ppb" id="pb-ig"></span></span><span class="ppst" id="ps-ig">—</span></div>
+      <div class="pprow" id="pr-x" onclick="statusRowClick('x')"><span class="pplbl">X</span><span class="ppw"><span class="ppb" id="pb-x"></span></span><span class="ppst" id="ps-x">—</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="rptitle">Today</div>
+    <div class="statg">
+      <button type="button" class="stat" onclick="goPage('history')" title="Open Upload history"><span class="stl">Uploads today</span><span class="stv" id="sv">0</span></button>
+      <button type="button" class="stat" onclick="goPage('history')" title="Open Upload history"><span class="stl">Posts today</span><span class="stv" id="sp3">0</span></button>
+      <button type="button" class="stat" onclick="goPage('schedule')" title="Open Scheduled posts"><span class="stl">Scheduled</span><span class="stv" id="ss">0</span></button>
+      <button type="button" class="stat" onclick="jumpToPlatforms()" title="Change platforms (step 2)"><span class="stl">Selected</span><span class="stv" id="sc">0</span></button>
+    </div>
+  </div>
+
+  <div>
+    <div class="rptitle rprow">Recent activity <button type="button" class="linkbtn" onclick="goPage('history')">View all →</button></div>
+    <div class="actlist" id="activityFeed">
+      <div class="qempty" id="actEmpty">No activity yet — your uploads will show here.</div>
+    </div>
+  </div>
+
+</aside>
+
+<!-- Schedule window: opens from the "Schedule for later" button -->
+<div class="smodal" id="smodal" onclick="if(event.target===this) closeSched()">
+  <div class="sdialog" role="dialog" aria-modal="true" aria-labelledby="smTitle">
+    <div class="smhead"><b id="smTitle"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg> Schedule post</b><button type="button" class="smx" onclick="closeSched()" aria-label="Close">✕</button></div>
+    <div class="smsub" id="smSub"></div>
+      <div class="sched-fs show" id="sfields">
+        <div class="fl" style="flex:1;margin-bottom:0;">
+          <div class="flbl">Date</div>
+          <input class="fi" type="date" id="sdate" oninput="updSchedPrev()">
+        </div>
+        <div class="fl tfield" style="flex:1;margin-bottom:0;">
+          <div class="flbl">Time (PKT)</div>
+          <select id="stime" onchange="updSchedPrev()" style="display:none;" aria-hidden="true"></select>
+          <button type="button" class="fi tsel" id="stimeBtn" onclick="toggleTimePop()" aria-haspopup="dialog" aria-expanded="false">
+            <span id="stimeTxt">Pick a time</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </button>
+          <div class="tpop" id="tpop" role="dialog" aria-label="Choose the go-live time">
+            <div class="tpl">Hour</div><div class="tp-h" id="tpH"></div>
+            <div class="tpl">Minute</div><div class="tp-m" id="tpM"></div>
+            <div class="tpnote" id="tpNote"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sched-prev" id="sprev"></div>
+    <div class="smfoot">
+      <button type="button" class="bg" onclick="closeSched()">Cancel</button>
+      <button type="button" class="bp" id="sAddBtn" onclick="doPublish()" disabled>＋ Add to schedule</button>
+    </div>
+  </div>
+</div>
+
+<!-- Phone / tablet: Publish bar stays at the bottom of the Upload page -->
+<div class="mbar" id="mbar">
+  <div class="mbinfo"><span id="mbLbl">Upload a file first</span><div class="mbpw"><div id="mbPb"></div></div></div>
+  <button type="button" class="bg" id="mbSched" onclick="openSched()" disabled aria-label="Schedule for later" title="Schedule for later"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></button>
+  <button type="button" class="bp" id="mbBtn" onclick="mbClick()" disabled>Publish now</button>
+</div>
+</div>
+
+<script>
+// ── STATE ──
+const checked={yt:true,fb:false,tt:true,ig:false,x:false};
+let hasFile=false,capsDone=false,activeCapTab='yt',mediaType='video',schedOn=false,currentFile=null;
+let svC=0,spC=0,ssC=0,scC=0;
+const limits={yt:5000,fb:63000,tt:2200,ig:2200,x:280};   // caption/description limits (updated by updCapFields)
+// What each platform asks for — checked against each platform's API docs:
+//   YouTube video: Title (100) + Description (5,000)   · YouTube photo (Community post): one text box
+//   Facebook: one caption                              · TikTok: one caption (video 2,200 / photo 4,000)
+//   Instagram: one caption (2,200)                     · X: one post text (280)
+function capSpec(p){
+  const v = mediaType==='video';
+  return {
+    yt: v ? {title:100, label:'Description', max:5000, hint:'YouTube video — title and description are separate', tnote:'Required', ph:'What the video is about, links, hashtags… (optional)', tph:'Video title (required)'}
+          : {title:0, label:'Post text', max:5000, hint:'YouTube Community post — one text box', ph:'Text for the Community post…'},
+    fb: {title:0, label:'Caption', max:63000, hint:'Facebook — one caption', ph:'Facebook caption…'},
+    tt: {title:0, label:'Caption', max:v?2200:4000, hint:'TikTok — one caption (hashtags go here)', ph:'TikTok caption…'},
+    ig: {title:0, label:'Caption', max:2200, hint:'Instagram — one caption (up to 30 hashtags)', ph:'Instagram caption…'},
+    x:  {title:0, label:'Post text', max:280, hint:'X — one post text', ph:'Write your X post…'},
+  }[p];
+}
+function hasTitle(p){ return capSpec(p).title!==0; }
+function updCapFields(){
+  ['yt','fb','tt','ig','x'].forEach(p=>{
+    const c=capSpec(p);
+    limits[p]=c.max;
+    document.getElementById('ch-'+p).textContent=c.hint;
+    document.getElementById('dl-'+p).innerHTML=c.label+(hasTitle(p)?'':' <span style="color:var(--red);">*</span>');
+    const ta=document.getElementById('txt-'+p);
+    ta.placeholder=c.ph;
+    document.getElementById('dn-'+p).textContent = p==='x' ? 'Required · longer text is shortened automatically when posting' : (p==='yt'&&mediaType==='video' ? 'Optional · Urdu letters count as 2 bytes' : p==='yt' ? 'Required · Urdu letters count as 2 bytes' : 'Required');
+    const tf=document.getElementById('tf-'+p);
+    if(tf){
+      tf.style.display=hasTitle(p)?'':'none';
+      const ti=document.getElementById('ttl-'+p);
+      ti.placeholder=c.tph||'';
+      if(c.title>0) ti.maxLength=c.title; else ti.removeAttribute('maxlength');
+      document.getElementById('tn-'+p).textContent=c.tnote||'';
+      cntT(p);
+    }
+    cnt(p);
+  });
+}
+// Required boxes: YouTube video -> Title; every other platform -> its caption.
+// Returns the empty required boxes of the selected platforms, in tab order.
+function missingCaps(){
+  const out=[];
+  ['yt','fb','tt','ig','x'].forEach(p=>{
+    if(!checked[p]) return;
+    const id = hasTitle(p) ? 'ttl-'+p : 'txt-'+p;
+    if(!document.getElementById(id).value.trim())
+      out.push({p, id, what: platNames[p]+' '+(hasTitle(p)?'title':capSpec(p).label.toLowerCase())});
+  });
+  return out;
+}
+// red dot on the caption tabs that still need text
+function markCapTabs(miss){
+  ['yt','fb','tt','ig','x'].forEach(p=>document.getElementById('ct-'+p).classList.toggle('need', miss.some(m=>m.p===p)));
+}
+function cntT(p){
+  const ti=document.getElementById('ttl-'+p); if(!ti) return;
+  if(ti.value.trim()) ti.classList.remove('bad');
+  const c=capSpec(p), len=ti.value.length, el=document.getElementById('cct-'+p);
+  el.textContent = c.title>0 ? len.toLocaleString()+' / '+c.title.toLocaleString() : len.toLocaleString()+' characters';
+  el.className='cc'+(c.title>0 && len>=c.title?' w':'');
+  try{ updBtn(); }catch(e){}
+}
+// What gets sent for one platform: plain text, or {title, text} when it has a title box
+function capPayload(p){
+  const text=document.getElementById('txt-'+p).value.trim();
+  if(!hasTitle(p)) return text;
+  return {title:document.getElementById('ttl-'+p).value.trim(), text};
+}
+const platNames={yt:'YouTube',fb:'Facebook',tt:'TikTok',ig:'Instagram',x:'X'};
+const schedList=[];
+
+// Requirements per media per platform
+const REQ={
+  video:{
+    yt:[{l:'Title',t:'need'},{l:'Description',t:'need'},{l:'Thumbnail',t:'opt'},{l:'Tags',t:'opt'},{l:'Max 12 hrs',t:'lim'}],
+    fb:[{l:'Caption',t:'need'},{l:'Hashtags',t:'opt'},{l:'Reel format',t:'need'},{l:'Max 1 hr',t:'lim'}],
+    tt:[{l:'Caption',t:'need'},{l:'Hashtags',t:'need'},{l:'Vertical video',t:'need'},{l:'Max 10 min',t:'lim'}],
+    ig:[{l:'Caption',t:'need'},{l:'Hashtags',t:'need'},{l:'Reel/Video',t:'need'},{l:'Max 15 min',t:'lim'}],
+    x:[{l:'Max 280 chars',t:'lim'},{l:'Max 20 min',t:'lim'}],
+  },
+  image:{
+    yt:[{l:'Title',t:'need'},{l:'Description',t:'need'},{l:'Community post',t:'lim'}],
+    fb:[{l:'Caption',t:'need'},{l:'Alt text',t:'opt'},{l:'JPG/PNG',t:'need'}],
+    tt:[{l:'Caption',t:'need'},{l:'Photo mode',t:'need'},{l:'Hashtags',t:'need'}],
+    ig:[{l:'Caption',t:'need'},{l:'Alt text',t:'opt'},{l:'Hashtags',t:'need'},{l:'1:1 or 4:5',t:'lim'}],
+    x:[{l:'Max 280 chars',t:'lim'},{l:'Max 5 MB',t:'lim'}],
+  }
+};
+
+// AI prompt styles per platform
+const STYLES={
+  yt:`YouTube video: First line = news headline. Then 3-4 professional sentences about the story. Add relevant hashtags at the bottom like #ExpressNews #Pakistan #BreakingNews. Max 300 words.`,
+  fb:`Facebook post: Start with a bold hook question or statement. Write 2-3 casual engaging sentences. Encourage reaction or share. Use only 2 hashtags. Max 80 words.`,
+  tt:`TikTok caption: 1-2 very punchy sentences. Add 4-5 trending hashtags: #fyp #pakistan #news #breakingnews #trending. Total max 50 words.`,
+  ig:`Instagram caption: Start with a relevant emoji. Write 2-3 visual/emotional sentences. End with a hashtag block of 10-15 tags on a new line. Max 120 words.`
+};
+
+// ── PAGE NAVIGATION ──
+function goPage(p){
+  document.body.dataset.page=p;
+  ['upload','schedule','history','tokens'].forEach(x=>{
+    const pv=document.getElementById('pv-'+x);
+    if(pv) pv.classList.toggle('show',x===p);
+    const pt=document.getElementById('ptab-'+x);
+    if(pt) pt.classList.toggle('on',x===p);
+  });
+  document.querySelectorAll('.nav').forEach(n=>n.classList.remove('on'));
+  const navMap={upload:0,schedule:1,history:2};
+  document.querySelectorAll('.nav')[navMap[p]]?.classList.add('on');
+  if(p==='tokens'){
+    document.getElementById('nav-tokens').classList.add('on');
+    loadSettings();
+  }
+  if(p==='schedule') renderSchedTable();
+  if(p==='history') loadHistory();
+}
+
+// ── HISTORY (saved on the server) — click a logo to open that post ──
+const H_ICON={yt:'▶',fb:'f',tt:'♪',ig:'<img class="iglogo" src="/static/instagram.png" alt="" onerror="this.replaceWith(\'◎\')">',x:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20z"/></svg>'};
+const H_BG={yt:'rgba(255,0,0,.16)',fb:'rgba(24,119,242,.18)',tt:'rgba(255,0,80,.16)',ig:'rgba(228,64,95,.16)',x:'rgba(128,128,128,.16)'};
+const H_NAME={yt:'YouTube',fb:'Facebook',tt:'TikTok',ig:'Instagram',x:'X'};
+function escH(t){ return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const SVG_VID='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2"/></svg>';
+const SVG_IMG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
+// "Today", "Yesterday", "Tomorrow" or "Mon, 14 Dec"
+function dayLabel(d){
+  const dd=new Date(d.getFullYear(),d.getMonth(),d.getDate()), t=new Date(); t.setHours(0,0,0,0);
+  const diff=Math.round((dd-t)/86400000);
+  if(diff===0) return 'Today'; if(diff===-1) return 'Yesterday'; if(diff===1) return 'Tomorrow';
+  return d.toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'short'})+(d.getFullYear()!==t.getFullYear()?' '+d.getFullYear():'');
+}
+function clock12(d){ return d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); }
+
+let histRows=[], histFilter='all', histQuery='';
+async function loadHistory(){
+  const empty=document.getElementById('histEmpty');
+  try{ histRows=(await (await fetch('/api/history')).json()).history||[]; }
+  catch(e){ document.getElementById('histBody').innerHTML=''; empty.textContent='Could not load history — is Flask running?'; empty.style.display='block'; return; }
+  renderHistory();
+}
+function setHistFilter(f){
+  histFilter=f;
+  ['all','done','fail'].forEach(x=>document.getElementById('hf-'+x).classList.toggle('on',x===f));
+  renderHistory();
+}
+function renderHistory(){
+  const body=document.getElementById('histBody'), empty=document.getElementById('histEmpty');
+  const isDone=r=>(r.status||'')==='Done';
+  document.getElementById('hc-all').textContent=histRows.length;
+  document.getElementById('hc-done').textContent=histRows.filter(isDone).length;
+  document.getElementById('hc-fail').textContent=histRows.filter(r=>!isDone(r)).length;
+  const q=histQuery.trim().toLowerCase();
+  const rows=histRows.filter(r=>(histFilter==='all'||(histFilter==='done')===isDone(r)) && (!q||(r.filename||'').toLowerCase().includes(q)));
+  empty.textContent = histRows.length ? 'Nothing matches — try another search or filter.' : 'No uploads yet — your published posts will show here.';
+  empty.style.display=rows.length?'none':'block';
+  let html='', lastDay='';
+  rows.forEach(r=>{
+    const when=r.created_at?new Date(r.created_at.replace(' ','T')):null;
+    const day=when?dayLabel(when):'Earlier';
+    if(day!==lastDay){ html+=`<div class="lgroup">${escH(day)}</div>`; lastDay=day; }
+    let plats=[], res={};
+    try{ plats=JSON.parse(r.platforms||'[]'); }catch(e){}
+    try{ res=JSON.parse(r.results||'{}')||{}; }catch(e){}
+    const icons=plats.map(p=>{
+      const x=res[p]||{}, ok=x.success!==false, url=x.url;
+      const tip=H_NAME[p]+(url?' — open post':x.error?' — failed: '+x.error:(r.results?' — no link':' — older upload, no link saved'));
+      const style='background:'+H_BG[p]+';';
+      return url
+        ? `<a class="pism" style="${style}" href="${escH(url)}" target="_blank" rel="noopener" title="${escH(tip)}" aria-label="${escH(tip)}">${H_ICON[p]}</a>`
+        : `<span class="pism${ok?'':' fail'}" style="${style}" title="${escH(tip)}">${H_ICON[p]}</span>`;
+    }).join('');
+    const st=r.status||'';
+    const cls=st==='Done'?'sp-done':st==='Scheduled'?'sp-sched':'sp-fail';
+    const img=r.media_type==='image';
+    html+=`<div class="lrow">
+      <div class="ltype">${img?SVG_IMG:SVG_VID}</div>
+      <div class="linfo"><div class="lname" title="${escH(r.filename)}">${escH(r.filename)}</div>
+        <div class="lmeta"><span>${img?'Photo':'Video'}</span><span>·</span><span>${when?clock12(when):''}</span></div></div>
+      <div class="lplats hplats">${icons}</div>
+      <div class="lstat"><span class="sp ${cls}">${escH(st)}</span></div>
+    </div>`;
+  });
+  body.innerHTML=html;
+}
+
+// ── TOKENS & SETTINGS PAGE ──
+// The server sends every setting grouped per platform; secrets arrive only as ••••••••1234.
+let setInitial={}, setCleared={};
+const SET_MASK='••••••••';
+async function loadSettings(){
+  const box=document.getElementById('setGroups');
+  let data;
+  try{ data=await (await fetch('/api/settings')).json(); }
+  catch(e){ box.innerHTML='<div class="hist-empty">Could not load the settings — is the app running?</div>'; return; }
+  if(data.file) document.getElementById('tkFile').textContent=data.file;
+  setInitial={}; setCleared={};
+  box.innerHTML=data.groups.map(g=>{
+    const status = g.token!==undefined ? (g.connected
+        ? '<span class="tkst ok">● Connected</span>' : '<span class="tkst no">● Not connected</span>') : '';
+    const connect = g.connect ? `<a class="bg tkconn" href="${escH(g.connect)}">Connect ${escH(g.title.split(' ')[0])}</a>` : '';
+    const fields=g.fields.map(f=>{
+      setInitial[f.key]=f.value||'';
+      const id='set-'+f.key;
+      const input = f.options
+        ? `<select class="fi" id="${id}" data-key="${f.key}" onchange="setDirty()">
+             <option value="">${f.optional?'(default)':'— choose —'}</option>
+             ${f.options.map(o=>`<option${o===f.value?' selected':''}>${escH(o)}</option>`).join('')}
+           </select>`
+        : `<input class="fi${f.secret?' mono':''}" id="${id}" data-key="${f.key}" type="${f.secret?'password':'text'}"
+             value="${escH(f.value||'')}" placeholder="${escH(f.placeholder||'')}" autocomplete="off" spellcheck="false"
+             oninput="setDirty()" ${f.secret?'onfocus="secretFocus(this)" onblur="secretBlur(this)"':''}>`;
+      const eye = f.secret ? `<button type="button" class="tkeye" onclick="toggleSecret('${id}')" title="Show / hide what you type" aria-label="Show or hide">👁</button>` : '';
+      const clr = f.set ? `<button type="button" class="tkclr" onclick="clearSetting('${f.key}')" title="Remove this value">Clear</button>` : '';
+      return `<div class="tkf">
+        <label for="${id}">${escH(f.label)}${f.optional?' <span class="tkopt">optional</span>':''}</label>
+        <div class="tkrow">${input}${eye}${clr}</div>
+        ${f.help?`<div class="tkhelp">${escH(f.help)}</div>`:''}
+      </div>`;
+    }).join('');
+    return `<section class="tkg" id="tkg-${g.id}">
+      <div class="tkgh"><div><div class="tkgt">${escH(g.title)}</div>${g.note?`<div class="tkhelp">${escH(g.note)}</div>`:''}</div>
+        <div class="tkga">${status}${connect}</div></div>
+      <div class="tkfields">${fields}</div>
+    </section>`;
+  }).join('');
+  setDirty();
+}
+// a masked secret: clear the box when the user starts typing a new one
+function secretFocus(inp){ if(inp.value.startsWith(SET_MASK)){ inp.dataset.was=inp.value; inp.value=''; } }
+function secretBlur(inp){ if(!inp.value && inp.dataset.was && !setCleared[inp.dataset.key]) inp.value=inp.dataset.was; }
+function toggleSecret(id){ const i=document.getElementById(id); i.type=i.type==='password'?'text':'password'; }
+function clearSetting(key){
+  setCleared[key]=true;
+  const i=document.getElementById('set-'+key); i.value=''; i.placeholder='Will be removed when you press Save';
+  setDirty();
+}
+function settingChanges(){
+  const out={};
+  document.querySelectorAll('#setGroups [data-key]').forEach(el=>{
+    const k=el.dataset.key, v=el.value.trim();
+    if(setCleared[k] && !v){ out[k]=null; return; }
+    if(v && v!==setInitial[k] && !v.startsWith(SET_MASK)) out[k]=v;
+  });
+  return out;
+}
+function setDirty(){
+  const n=Object.keys(settingChanges()).length;
+  const b=document.getElementById('tkSave');
+  b.textContent = n ? 'Save '+n+' change'+(n>1?'s':'') : 'Save';
+  b.disabled = !n;
+}
+async function saveSettings(){
+  const changes=settingChanges(), msg=document.getElementById('tkMsg');
+  if(!Object.keys(changes).length) return;
+  const b=document.getElementById('tkSave'); b.disabled=true; b.textContent='Saving…';
+  try{
+    const res=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(changes)});
+    const data=await res.json();
+    if(!res.ok||!data.success) throw new Error(data.error||('HTTP '+res.status));
+    msg.textContent='✓ Saved'; msg.className='tkmsg ok';
+    showToast('Settings saved');
+    await loadSettings(); loadPlatformDots();
+  }catch(e){
+    msg.textContent='Could not save: '+e.message; msg.className='tkmsg bad'; setDirty();
+  }
+  setTimeout(()=>{ msg.textContent=''; },5000);
+}
+
+// ── MEDIA TYPE ──
+const FILE_EXTS={video:['mp4','mov','m4v','avi','mkv','webm','mpg','mpeg','3gp','wmv','flv'],
+                 image:['jpg','jpeg','png','gif','webp']};
+function fileKind(f){
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  return FILE_EXTS.video.includes(ext)?'video':FILE_EXTS.image.includes(ext)?'image':null;
+}
+function setMedia(t){
+  if(blockWhilePublishing()) return;
+  // switching Video <-> Photo removes a file of the other kind
+  if(hasFile && currentFile && t!==mediaType && fileKind(currentFile)!==t){ mediaType=t; clearFile(); }
+  mediaType=t;
+  document.getElementById('fi').accept=FILE_EXTS[t].map(e=>'.'+e).join(',');
+  ['video','image'].forEach(x=>document.getElementById('mt-'+x).classList.toggle('on',x===t));
+  if(!hasFile) document.getElementById('uhint').textContent=t==='video'?'MP4, MOV, AVI and other videos — up to 2 GB':'JPG, PNG, GIF, WEBP — up to 100 MB';
+  document.getElementById('uico').textContent=t==='video'?'📹':'🖼';
+  // Photo: untick YouTube and TikTok and grey them out (they only take videos)
+  VIDEO_ONLY.forEach(p=>{
+    if(t==='image' && checked[p]) toggleP(p,true);
+    document.getElementById('pc-'+p).classList.toggle('off', t==='image');
+    document.getElementById('pc-'+p).title = t==='image' ? 'Videos only — not available for photos' : '';
+  });
+  buildReq();
+  updCapFields();
+  if(typeof updEstimate==='function') updEstimate();
+  if(typeof updConvertUi==='function') updConvertUi();
+}
+
+// ── REQUIREMENTS PANEL ──
+function buildReq(){
+  if(!document.getElementById('reqPanel')) return;     // requirements panel was removed from the page
+  const active=Object.keys(checked).filter(k=>checked[k]);
+  if(!active.length){document.getElementById('reqPanel').innerHTML='<div style="font-size:11px;color:var(--dim);">Select a platform to see requirements.</div>';return;}
+  let html='';
+  active.forEach(p=>{
+    const tags=REQ[mediaType][p];
+    html+=`<div class="rrow"><div class="rlbl">${platNames[p]}:</div><div class="rtags">`;
+    tags.forEach(r=>{
+      const cls=r.t==='need'?'rt-need':r.t==='opt'?'rt-opt':'rt-lim';
+      const ico=r.t==='need'?'★':r.t==='opt'?'○':'≤';
+      html+=`<span class="rtag ${cls}">${ico} ${r.l}</span>`;
+    });
+    html+=`</div></div>`;
+  });
+  document.getElementById('reqPanel').innerHTML=html;
+}
+
+// ── DRAG & DROP ──
+function doDrag(e,type){
+  e.preventDefault();
+  const dz=document.getElementById('dropzone');
+  if(type==='over') dz.classList.add('drag');
+  if(type==='leave') dz.classList.remove('drag');
+  if(type==='drop'){dz.classList.remove('drag');const f=e.dataTransfer.files[0];if(f) processFile(f);}
+}
+function onFile(inp){if(inp.files&&inp.files[0]) processFile(inp.files[0]); inp.value='';}   // empty it so choosing the same file again still works
+
+function processFile(f){
+  if(blockWhilePublishing()) return;
+  const kind=fileKind(f);
+  if(kind!==mediaType){                       // Video selected -> videos only; Photo selected -> photos only
+    showToast(kind ? (mediaType==='video'
+        ? 'Video is selected in step 1 — choose a video file, or switch to Photo first.'
+        : 'Photo is selected in step 1 — choose a photo, or switch to Video first.')
+      : 'This file type is not supported — use '+FILE_EXTS[mediaType].join(', ').toUpperCase(),'err');
+    return;
+  }
+  hasFile=true;
+  currentFile=f;
+  const isVid=kind==='video';
+  setMedia(kind);
+  setupThumbBox(f);
+  const dz=document.getElementById('dropzone');
+  dz.classList.add('ok');
+  document.getElementById('uico').textContent=isVid?'✅':'🖼';
+  document.getElementById('ulbl').textContent='File ready — '+f.name;
+  document.getElementById('uhint').textContent='';
+  const fm=document.getElementById('fmeta');fm.classList.add('show');
+  document.getElementById('fthumb').textContent=isVid?'🎞':'🖼';
+  document.getElementById('fname').textContent=f.name;
+  document.getElementById('fsize').textContent=fmtSz(f.size)+' · '+(isVid?'Video':'Image');
+  document.getElementById('confTitle').textContent=f.name;
+  document.getElementById('uploadBadge').style.display='none';
+  updBtn();
+}
+
+function fmtSz(b){if(b>1e9)return(b/1e9).toFixed(1)+' GB';if(b>1e6)return(b/1e6).toFixed(1)+' MB';return(b/1e3).toFixed(0)+' KB';}
+
+function clearFile(){
+  if(blockWhilePublishing()) return;
+  hasFile=false;capsDone=false;currentFile=null;
+  setupThumbBox(null);
+  document.getElementById('dropzone').classList.remove('ok');
+  document.getElementById('uico').textContent=mediaType==='video'?'📹':'🖼';
+  document.getElementById('ulbl').textContent='Drop file here or click to browse';
+  document.getElementById('uhint').textContent=mediaType==='video'?'MP4, MOV, AVI — up to 2 GB':'JPG, PNG, GIF — up to 100 MB';
+  document.getElementById('fmeta').classList.remove('show');
+  document.getElementById('fi').value='';
+  document.getElementById('confTitle').textContent='No file selected';
+  resetPubUI();
+  updBtn();
+}
+
+// ── PLATFORM TOGGLE ──
+const VIDEO_ONLY=[];                   // every platform takes photos now (YouTube: Community post or a Short)
+// No platform ticked -> hide the caption boxes and show a hint instead
+function updCapEmpty(){
+  const none=!Object.values(checked).some(Boolean);
+  document.getElementById('capEmpty').style.display=none?'block':'none';
+  ['yt','fb','tt','ig','x'].forEach(p=>{
+    const box=document.getElementById('cap-'+p);
+    if(none) box.classList.remove('show');
+    else if(p===activeCapTab && checked[p]) box.classList.add('show');
+  });
+}
+function toggleP(id, force){
+  if(!force && blockWhilePublishing()) return;
+  if(!force && mediaType==='image' && VIDEO_ONLY.includes(id)){
+    if(typeof showToast==='function') showToast(THUMB_NAMES[id]+' only accepts videos — photos can go to Facebook, Instagram, TikTok and X.');
+    return;
+  }
+  checked[id]=!checked[id];
+  document.getElementById('pc-'+id).classList.toggle('on',checked[id]);
+  document.getElementById('pl-'+id).classList.toggle('on',checked[id]);
+  const ctab=document.getElementById('ct-'+id);
+  ctab.disabled=!checked[id];
+  if(!checked[id]&&activeCapTab===id){const nx=Object.keys(checked).find(k=>checked[k]);if(nx)swCap(nx);}
+  // If the visible caption tab is not selected anymore, show the one just turned on
+  if(checked[id]&&!checked[activeCapTab]) swCap(id);
+  // Captions were already generated, and this platform was just ticked with an empty box
+  // -> write its caption too (before, it stayed empty)
+  if(document.getElementById('thumbBox').style.display!=='none') renderThumbs();   // show only selected platforms
+  updCapEmpty();
+  buildReq();updBtn();
+}
+
+// Write the AI caption for ONE platform (used when a platform is ticked after generating)
+async function genOneCaption(p){
+  const topic=document.getElementById('topicIn').value.trim();
+  if(!topic) return;
+  const box=document.getElementById('txt-'+p);
+  box.placeholder='AI is writing…';
+  try{
+    const res=await fetch('/api/captions',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({topic, extra:document.getElementById('extraIn').value.trim(), media_type:mediaType, platforms:[p]})});
+    const data=await res.json();
+    if(!box.value.trim() && data.captions && data.captions[p]){ box.value=data.captions[p]; cnt(p); }
+  }catch(e){}
+  box.placeholder=capSpec(p).ph;
+}
+
+// ── CAPTION TABS ──
+function swCap(id){
+  if(!checked[id])return;
+  activeCapTab=id;
+  ['yt','fb','tt','ig','x'].forEach(p=>{
+    document.getElementById('cap-'+p).classList.toggle('show',p===id);
+    document.getElementById('ct-'+p).classList.toggle('on',p===id);
+  });
+}
+
+function cnt(id){
+  const max=limits[id];
+  const val=document.getElementById('txt-'+id).value;
+  if(val.trim()) document.getElementById('txt-'+id).classList.remove('bad');
+  try{ updBtn(); }catch(e){}
+  // YouTube counts bytes, not letters (an Urdu letter is 2 bytes)
+  const yb = id==='yt';
+  const len = yb ? new TextEncoder().encode(val).length : val.length;
+  const el=document.getElementById('cc-'+id);
+  el.textContent=len.toLocaleString()+' / '+max.toLocaleString()+(yb?' bytes':'');
+  el.className='cc'+(len>max?' o':len>max*.85?' w':'');
+}
+
+// ── AI CAPTION GENERATION ──
+async function genCaptions(){
+  const btn=document.getElementById('genBtn');
+  const topic=document.getElementById('topicIn').value.trim();
+  const extra=document.getElementById('extraIn').value.trim();
+  if(!topic){
+    document.getElementById('topicIn').focus();
+    document.getElementById('topicIn').style.borderColor='var(--red)';
+    setTimeout(()=>document.getElementById('topicIn').style.borderColor='',2000);
+    return;
+  }
+  const active=Object.keys(checked).filter(k=>checked[k]);
+  if(!active.length){alert('Select at least one platform first.');return;}
+  btn.disabled=true;
+  document.getElementById('gico').innerHTML='<span class="spin">↻</span>';
+  document.getElementById('gtxt').textContent='Generating captions…';
+  active.forEach(p=>{
+    document.getElementById('txt-'+p).value='';
+    document.getElementById('txt-'+p).placeholder='AI is writing…';
+  });
+  try{
+    const res = await fetch('/api/captions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({topic, extra, media_type:mediaType, platforms:active})
+    });
+    const data = await res.json();
+    if(data.error){
+      active.forEach(p=>{
+        document.getElementById('txt-'+p).value='Error: '+data.error;
+        document.getElementById('txt-'+p).placeholder='';
+      });
+    } else {
+      active.forEach(p=>{
+        document.getElementById('txt-'+p).value=data.captions[p]||'No caption generated.';
+        document.getElementById('txt-'+p).placeholder='';
+        cnt(p);
+      });
+    }
+    // Make sure a selected platform's caption box is the one showing
+    if(!active.includes(activeCapTab)) swCap(active[0]);
+  }catch(e){
+    active.forEach(p=>{
+      document.getElementById('txt-'+p).value='Connection error — make sure Flask server is running.';
+      document.getElementById('txt-'+p).placeholder='';
+    });
+  }
+  capsDone=true;
+  btn.disabled=false;
+  document.getElementById('gico').textContent='✓';
+  document.getElementById('gtxt').textContent='Regenerate captions';
+  updBtn();
+}
+
+// ── SCHEDULE TOGGLE ──
+// "Schedule for later" opens a small window with the date & time; closing it = post now again
+function openSched(force){
+  if(blockWhilePublishing()) return;
+  if(!force){
+    const miss=missingCaps();
+    if(!hasFile){ showToast('Choose the file in step 1 first.','err'); return; }
+    if(!Object.values(checked).some(Boolean)){ showToast('Select at least one platform in step 2.','err'); return; }
+    if(miss.length){ doPublish(); return; }          // highlights the empty caption boxes
+  }
+  schedOn=true;
+  const sd=document.getElementById('sdate');
+  const today=new Date(); const iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  sd.min=iso;
+  if(!sd.value || sd.value<iso) sd.value=iso;
+  const list=['yt','fb','tt','ig','x'].filter(p=>checked[p]).map(p=>platNames[p]).join(' · ');
+  document.getElementById('smSub').textContent=(document.getElementById('fname').textContent||'')+(list?'  →  '+list:'');
+  document.getElementById('successMsg').classList.remove('show');
+  document.getElementById('smodal').classList.add('show');
+  updSchedPrev(); updBtn();
+  setTimeout(()=>document.getElementById('stimeBtn').focus(),50);
+}
+function closeSched(){
+  if(!schedOn) return;
+  schedOn=false;
+  toggleTimePop(false);
+  document.getElementById('smodal').classList.remove('show');
+  updBtn();
+}
+function toggleSched(){ schedOn ? closeSched() : openSched(true); }   // kept for older calls
+// Schedule buttons follow the Publish button (same file / platform / caption checks)
+function canSchedule(){
+  return hasFile && Object.values(checked).some(Boolean) && !missingCaps().length && !publishing;
+}
+function syncSchedBtns(){
+  const ok=canSchedule();
+  document.getElementById('schedBtn').disabled=!ok;
+  document.getElementById('mbSched').disabled=!ok;
+  const d=document.getElementById('sdate').value, t=document.getElementById('stime').value;
+  document.getElementById('sAddBtn').disabled=!(ok && d && t);
+}
+
+// ── SCHEDULE: uses the platforms from step 2 and the captions from step 3 ──
+async function spAdd(){
+  const list=['yt','fb','tt','ig','x'].filter(p=>checked[p]);
+  if(!hasFile){alert('Choose the video or image in step 1 first.');document.getElementById('dropzone').scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(!list.length){alert('Pick at least one platform to schedule.');return;}
+  const d=document.getElementById('sdate').value, t=document.getElementById('stime').value;
+  if(!d||!t){alert('Please pick a date and time.');return;}
+  if(new Date(d+'T'+t)<=new Date()){alert('That time has already passed — pick a time in the future.');return;}
+  const btn=document.getElementById('sAddBtn');
+  btn.disabled=true; btn.textContent='Adding…';
+  const captions={}; list.forEach(p=>{ captions[p]=capPayload(p); });
+  const noCap=p=>{ const c=captions[p]; return typeof c==='string' ? !c : !(c.title||c.text); };
+  const formData=new FormData();
+  formData.append('file', currentFile);
+  formData.append('media_type', mediaType);
+  formData.append('platforms', JSON.stringify(list));
+  formData.append('captions', JSON.stringify(captions));
+  formData.append('scheduled_at', d+' '+t);
+  addThumbFields(formData);
+  try{
+    const res=await fetch('/api/schedule',{method:'POST',body:formData});
+    const data=await res.json();
+    if(!res.ok||data.error) throw new Error(data.error||('HTTP '+res.status));
+    renderSchedTable();
+    const label=list.map(p=>platNames[p]).join(' · ');
+    const when=new Date(d+'T'+t).toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'short'})+' at '+t;
+    const row=document.createElement('div'); row.className='sadd';
+    // The post goes LIVE at the chosen time; the upload starts earlier (time estimate)
+    row.textContent='✓ Scheduled: '+label+' — goes live exactly '+when+' PKT'
+      +(data.starts_at?' · upload starts at '+data.starts_at+' ('+data.lead_minutes+' min early)':'')
+      +(data.late_risk?' ⚠ less time left than the upload needs — it may go live a few minutes late':'')
+      +(list.includes('tt')?' · TikTok: about on time (its API has no scheduling)':'')
+      +(list.some(noCap)?' (some without caption)':'');
+    document.getElementById('sAdded').appendChild(row);
+    document.getElementById('pubHint').textContent='Scheduled — you can schedule another time or other platforms';
+    showToast('✓ Scheduled — goes live '+when+' PKT');
+    closeSched();
+    renderSchedTable();
+    refreshSide();
+    addHistory(document.getElementById('fname').textContent,list,d,'Scheduled');
+  }catch(e){ alert('Schedule failed: '+e.message); }
+  btn.textContent='＋ Add to schedule'; btn.disabled=false;
+  updBtn();
+}
+
+// Time dropdown (every 5 min). Times that have already passed today are greyed out.
+// How early the upload must start so EVERY platform can go live exactly on time
+// (same rule as the server: at least 20 min, or 1.5 x the estimated upload time + 5 min, max 6 h)
+let lastEstSec=0;
+function schedLeadSec(){ return Math.min(21600, Math.max(1200, Math.round(1.5*(lastEstSec||0)+300))); }
+const pad2=n=>String(n).padStart(2,'0');
+function fmt12(hhmm){ const [h,m]=hhmm.split(':').map(Number); return ((h%12)||12)+':'+pad2(m)+' '+(h<12?'AM':'PM'); }
+function isoDay(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+
+function fillTimes(){
+  const sel=document.getElementById('stime'), sd=document.getElementById('sdate');
+  const keep=sel.value||'18:00';
+  if(!sel.options.length){
+    for(let m=0;m<24*60;m++){                       // every minute of the day
+      const v=pad2(Math.floor(m/60))+':'+pad2(m%60);
+      const o=document.createElement('option'); o.value=v; o.textContent=fmt12(v);
+      sel.appendChild(o);
+    }
+  }
+  const earliest=Date.now()+30*1000;            // any time from the next minute is allowed
+  const at=(day,v)=>new Date(day+'T'+v).getTime();
+  // no exact time left on the chosen day -> move to the next day
+  for(let i=0;i<3 && sd.value && [...sel.options].every(o=>at(sd.value,o.value)<earliest);i++){
+    const t=new Date(sd.value+'T12:00'); t.setDate(t.getDate()+1); sd.value=isoDay(t);
+  }
+  [...sel.options].forEach(o=>{ o.disabled = !!sd.value && at(sd.value,o.value)<earliest; });
+  sel.value=keep;
+  if(!sel.value || sel.selectedOptions[0]?.disabled){
+    const first=[...sel.options].find(o=>!o.disabled);
+    if(first) sel.value=first.value;
+  }
+  renderTimePop();
+}
+
+// ── Time picker: hour grid + minute grid (times too soon to be exact are greyed out) ──
+let tpHour=null;
+function renderTimePop(){
+  const sel=document.getElementById('stime'), sd=document.getElementById('sdate');
+  const opts=[...sel.options], cur=sel.value;
+  document.getElementById('stimeTxt').textContent = cur ? fmt12(cur) : 'Pick a time';
+  if(tpHour===null && cur) tpHour=Number(cur.split(':')[0]);
+  const H=document.getElementById('tpH'), M=document.getElementById('tpM');
+  let hh='';
+  for(let h=0;h<24;h++){
+    const ok=opts.some(o=>o.value.startsWith(pad2(h)+':') && !o.disabled);
+    hh+=`<button type="button" class="tpb${h===tpHour?' on':''}" ${ok?'':'disabled'} onclick="tpPickHour(${h})">${(h%12)||12} ${h<12?'AM':'PM'}</button>`;
+  }
+  H.innerHTML=hh;
+  let mm='';
+  for(let m=0;m<60;m++){
+    const v=pad2(tpHour??0)+':'+pad2(m), o=opts.find(x=>x.value===v);
+    const ok=tpHour!==null && o && !o.disabled;
+    mm+=`<button type="button" class="tpb${v===cur?' on':''}" ${ok?'':'disabled'} onclick="tpPickMin('${v}')" aria-label="${(tpHour%12)||12}:${pad2(m)} ${tpHour<12?'AM':'PM'}">${pad2(m)}</button>`;
+  }
+  M.innerHTML=mm;
+  const first=opts.find(o=>!o.disabled);
+  const today=sd.value===isoDay(new Date());
+  document.getElementById('tpNote').textContent = first
+    ? `Times that have passed are greyed out. For an exact go-live, pick ${Math.round(schedLeadSec()/60)}+ min ahead — the upload needs that long.`
+    : 'No exact time left on this day — pick another date.';
+}
+function toggleTimePop(force){
+  const p=document.getElementById('tpop');
+  const show = force!==undefined ? force : !p.classList.contains('show');
+  if(show){
+    tpHour=null; fillTimes();
+    // open below the button if there is room, otherwise above it
+    const r=document.getElementById('stimeBtn').getBoundingClientRect();
+    const down = window.innerHeight - r.bottom > 400;
+    p.style.top = down ? 'calc(100% + 6px)' : 'auto';
+    p.style.bottom = down ? 'auto' : 'calc(100% - 22px + 6px)';
+  }
+  p.style.transform='';
+  p.classList.toggle('show',show);
+  if(show){                        // keep the picker inside the screen on phones
+    const b=p.getBoundingClientRect(); let dx=0;
+    if(b.right>window.innerWidth-12) dx=window.innerWidth-12-b.right;
+    if(b.left+dx<12) dx=12-b.left;
+    if(dx) p.style.transform='translateX('+Math.round(dx)+'px)';
+  }
+  document.getElementById('stimeBtn').setAttribute('aria-expanded',String(show));
+}
+function tpPickHour(h){
+  tpHour=h;
+  const sel=document.getElementById('stime');
+  const mm=sel.value?sel.value.split(':')[1]:'00';
+  let o=[...sel.options].find(x=>x.value===pad2(h)+':'+mm);
+  if(!o||o.disabled) o=[...sel.options].find(x=>x.value.startsWith(pad2(h)+':') && !x.disabled);
+  if(o){ sel.value=o.value; updSchedPrev(); } else renderTimePop();
+}
+function tpPickMin(v){
+  document.getElementById('stime').value=v;
+  updSchedPrev();
+  toggleTimePop(false);
+}
+document.addEventListener('click',e=>{
+  const p=document.getElementById('tpop');
+  if(p && p.classList.contains('show') && !e.target.closest('.tfield')) toggleTimePop(false);
+});
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return;
+  if(document.getElementById('tpop').classList.contains('show')) toggleTimePop(false); else closeSched(); });
+setInterval(()=>{ if(schedOn) updSchedPrev(); },30000);   // keep greying out passed times
+
+function updSchedPrev(){
+  fillTimes();
+  try{ syncSchedBtns(); }catch(e){}
+  const prev=document.getElementById('sprev');
+  if(schedOn){
+    const d=document.getElementById('sdate').value;
+    const t=document.getElementById('stime').value;
+    if(d&&t){
+      const dt=new Date(d+'T'+t);
+      const short = dt.getTime() < Date.now()+schedLeadSec()*1000;
+      prev.textContent='⏰ Goes live: '+dt.toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' at '+fmt12(t)+' PKT · '
+        +(short ? '⚠ less than '+Math.round(schedLeadSec()/60)+' min away — upload starts right away, some platforms may go live a few minutes late'
+                : 'upload starts about '+Math.round(schedLeadSec()/60)+' min early');
+      prev.classList.add('show');
+    } else { prev.classList.remove('show'); }
+  } else { prev.classList.remove('show'); }
+}
+
+// ── UPDATE PUBLISH BUTTON ──
+// ── THUMBNAIL / COVER ──
+let thumbId=null, ttCoverSec=null, videoVertical=false, thumbVideoUrl=null, videoW=0, videoH=0, videoDur=0;
+// YouTube makes every square/vertical video up to 3 min a Short. For those videos the user picks
+// "Short" or "Regular video" (the server then uploads a 16:9 copy so YouTube treats it as a normal video).
+let ytFormat='short';
+function shortEligible(){
+  return mediaType==='video' && hasFile && videoW>0 && videoH>0 && videoH>=videoW && videoDur>0 && videoDur<=180;
+}
+function setYtFmt(f){
+  if(blockWhilePublishing()) return;
+  ytFormat=f;
+  ['short','video'].forEach(k=>{ const b=document.getElementById('ytf-'+k); b.classList.toggle('on',k===f); b.setAttribute('aria-checked',String(k===f)); });
+}
+function updYtFmt(){
+  const show=!!checked.yt && shortEligible();
+  document.getElementById('ytFmt').classList.toggle('show',show);
+  if(show){
+    const m=Math.floor(videoDur/60), sec=Math.round(videoDur%60);
+    document.getElementById('ytFmtInfo').textContent='— this video is '+(videoH===videoW?'square':'vertical')+' and '+(m?m+' min '+sec+' sec':sec+' sec')+' long';
+  }
+}
+let ttMode='';             // '' (TikTok default) | 'frame' | 'image' (image added as a 1-sec intro)
+let thumbInfo={};          // platform -> {url, fit, soft, size, source}
+let frameTarget=null;      // null = all platforms, or 'yt' / 'fb' / 'ig' / 'tt'
+const THUMB_NAMES={yt:'YouTube',fb:'Facebook',ig:'Instagram',tt:'TikTok',x:'X'};
+// Small line icons (SVG) — emoji like 🎞 look different or broken on some PCs
+const ICON={
+  image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+  frame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+
+function setupThumbBox(f){
+  const box=document.getElementById('thumbBox');
+  clearThumb();
+  document.getElementById('framePicker').style.display='none';
+  if(!f||!f.type.startsWith('video/')){ box.style.display='none'; videoW=videoH=videoDur=0; updYtFmt(); return; }
+  box.style.display='block';
+  const v=document.getElementById('thumbVideo'), sl=document.getElementById('frameSlider');
+  if(thumbVideoUrl) URL.revokeObjectURL(thumbVideoUrl);
+  thumbVideoUrl=URL.createObjectURL(f);
+  videoW=0; videoH=0; videoDur=0; ytFormat='short'; setYtFmt('short'); updYtFmt();
+  v.onloadedmetadata=()=>{
+    videoVertical = v.videoHeight > v.videoWidth;
+    videoW = v.videoWidth; videoH = v.videoHeight;
+    videoDur = isFinite(v.duration) ? v.duration : 0;
+    updYtFmt();
+    renderThumbs();                                       // show the four empty cards
+    sl.max=Math.max(0,v.duration-0.1).toFixed(1);
+    sl.value=Math.min(1,v.duration/2).toFixed(1);
+    seekFrame(sl.value);
+  };
+  v.onerror=()=>{ document.getElementById('thumbStatus').textContent='This browser cannot preview this video, so picking a frame is not possible — upload an image instead.'; };
+  v.src=thumbVideoUrl;
+}
+
+// target: null = all platforms (+ TikTok), or one platform
+function openFramePicker(target){
+  if(target===null && thumbNeedPlatform(false)) return;
+  if(target && !checked[target]) return;
+  frameTarget=target;
+  document.getElementById('framePicker').style.display='block';
+  document.getElementById('frameTarget').textContent = target ? '— for '+THUMB_NAMES[target] : '— for all platforms';
+  document.getElementById('useFrameBtn').textContent = target ? 'Use for '+THUMB_NAMES[target] : 'Use for all platforms';
+  if(target==='tt' && ttCoverSec!=null){
+    document.getElementById('frameSlider').value=ttCoverSec; seekFrame(ttCoverSec);
+  }
+  document.getElementById('framePicker').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function seekFrame(t){
+  document.getElementById('thumbVideo').currentTime=parseFloat(t);
+  document.getElementById('frameTime').textContent=parseFloat(t).toFixed(1)+' s';
+}
+function useFrame(){
+  const v=document.getElementById('thumbVideo');
+  if(!v.videoWidth) return;
+  const c=document.createElement('canvas');
+  c.width=v.videoWidth; c.height=v.videoHeight;          // full video resolution, no shrinking
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const sec=parseFloat(document.getElementById('frameSlider').value);
+  const target=frameTarget;
+  if(target===null && !thumbAllTargets(false).length){   // platforms were unticked while the picker was open
+    document.getElementById('framePicker').style.display='none'; thumbNeedPlatform(false); return;
+  }
+  c.toBlob(b=>{
+    if(target===null){
+      if(checked.tt){ ttCoverSec=sec; ttMode='frame'; }   // TikTok uses this moment of the video
+      sendThumb(b,'frame.jpg',['yt','fb','ig','x'].filter(p=>checked[p]),checked.tt,'frame '+sec.toFixed(1)+' s');
+    } else if(target==='tt'){
+      ttCoverSec=sec; ttMode='frame';
+      sendThumb(b,'frame.jpg',[],true,'frame '+sec.toFixed(1)+' s');
+    } else {
+      sendThumb(b,'frame.jpg',[target],false,'frame '+sec.toFixed(1)+' s');
+    }
+  },'image/jpeg',0.95);
+  document.getElementById('framePicker').style.display='none';
+}
+let imageTarget=null;      // null = all platforms, or one platform
+// Platforms a "for all" thumbnail would go to (TikTok can only use a video frame, not an image)
+function thumbAllTargets(forImage){
+  return ['yt','fb','ig','x','tt'].filter(p=>checked[p] && !(forImage && p==='tt'));
+}
+function thumbNeedPlatform(forImage){
+  if(thumbAllTargets(forImage).length) return false;
+  const onlyTT = forImage && checked.tt;
+  if(typeof showToast==='function')
+    showToast(onlyTT ? 'TikTok can only use a frame from the video — use "Same frame for all" or TikTok\'s own Frame button.'
+                     : 'Select a platform in step 2 first, then choose its thumbnail.');
+  return true;
+}
+// Grey out the "for all" buttons while no platform is selected
+function updThumbAllBtns(){
+  const img=document.getElementById('allImgBtn'), fr=document.getElementById('allFrameBtn');
+  if(!img||!fr) return;
+  const noImg=!thumbAllTargets(true).length, noFrame=!thumbAllTargets(false).length;
+  img.style.opacity=noImg?'.4':''; img.style.cursor=noImg?'not-allowed':'';
+  img.title=noImg?'Select a platform in step 2 first':'Use one image for every selected platform';
+  fr.style.opacity=noFrame?'.4':''; fr.style.cursor=noFrame?'not-allowed':'';
+  fr.title=noFrame?'Select a platform in step 2 first':'Use one video frame for every selected platform';
+}
+function pickImage(target){
+  if(target===null && thumbNeedPlatform(true)) return;
+  if(target && !checked[target]) return;
+  imageTarget=target;
+  document.getElementById('thumbFile').click();
+}
+function onThumbFile(inp){
+  if(inp.files&&inp.files[0]){
+    const plats = imageTarget ? [imageTarget] : ['yt','fb','ig','x'].filter(p=>checked[p]);      // TikTok only accepts a video frame
+    if(!plats.length){ inp.value=''; thumbNeedPlatform(true); return; }
+    sendThumb(inp.files[0], inp.files[0].name, plats, false, 'your image');
+  }
+  inp.value='';
+}
+function showThumbCards(){ renderThumbs(); }
+
+// Remove ONE platform's thumbnail -> that platform uses its own default
+async function removeThumb(p){
+  if(p==='tt'){ ttCoverSec=null; ttMode=''; }
+  if(thumbId && thumbInfo[p]){
+    try{ await fetch('/api/thumbnail/remove',{method:'POST',headers:{'Content-Type':'application/json'},
+                     body:JSON.stringify({thumb_id:thumbId, platform:p})}); }catch(e){}
+  }
+  delete thumbInfo[p];
+  renderThumbs();
+}
+
+async function sendThumb(blob,name,platforms,tiktok,sourceLabel){
+  const st=document.getElementById('thumbStatus');
+  st.style.color='var(--mut)'; st.textContent='Making thumbnails…';
+  const fd=new FormData();
+  fd.append('image',blob,name);
+  fd.append('vertical',videoVertical?'1':'0');
+  fd.append('platforms',platforms.join(','));
+  fd.append('tiktok',tiktok?'1':'0');
+  if(thumbId) fd.append('thumb_id',thumbId);             // update the existing set
+  try{
+    const res=await fetch('/api/thumbnail',{method:'POST',body:fd});
+    const d=await res.json();
+    if(d.error) throw new Error(d.error);
+    thumbId=d.thumb_id;
+    Object.keys(d.urls).forEach(p=>{
+      thumbInfo[p]=Object.assign({url:d.urls[p], source:sourceLabel}, d.info[p]||{});
+    });
+    st.textContent='✓ Saved — thumbnails are added when you publish.';
+    st.style.color='var(--grn)';
+    renderThumbs();
+  }catch(e){
+    st.textContent='Thumbnail failed: '+e.message; st.style.color='var(--red)';
+  }
+}
+
+function renderThumbs(){
+  updThumbAllBtns();
+  const pv=document.getElementById('thumbPreviews');
+  const vert=videoVertical;
+  const size={yt:'1280×720', fb: vert?'1080×1920':'1280×720', ig:'1080×1920', tt:'9:16 cover', x: vert?'1080×1920':'1280×720'};
+  let html='', any=false;
+  const shown=['yt','fb','ig','x','tt'].filter(p=>checked[p]);   // only the platforms selected in step 2
+  if(!shown.length) html='<div class="tempty" style="grid-column:1/-1;padding:14px;">Select a platform in step 2 to add its thumbnail</div>';
+  shown.forEach(p=>{
+    const t=thumbInfo[p];
+    if(t) any=true;
+    // preview
+    const prev = t
+      ? `<img src="${t.url}" alt="${THUMB_NAMES[p]} thumbnail">`
+      : `<div class="tempty">No thumbnail<br>${p==='tt'?'TikTok picks the first frame':'platform picks one itself'}</div>`;
+    // status line
+    let stat='def', text='Platform default';
+    if(p==='tt' && t){
+      stat='ok'; text='✓ Frame at '+(ttCoverSec!=null?ttCoverSec.toFixed(1):'?')+' s';
+    } else if(p==='tt'){
+      text='TikTok default · cover can only be a video frame';
+    } else if(t && t.fit==='blur' && (t.source||'').startsWith('frame')){
+      stat='ok'; text='✓ Video frame (blurred edges are normal for '+(vert?'this':'a wide')+' video)';
+    } else if(t){
+      if(t.fit==='blur'){ stat='warn'; text="⚠️ Shape doesn't fit — try Frame"; }
+      else if(t.soft){ stat='warn'; text='⚠️ Image is small, may look soft'; }
+      else { stat='ok'; text='✓ Good fit'; }
+    }
+    html+=`<div class="tcard${t?' set':''}">
+        <div class="tch"><span class="tname">${THUMB_NAMES[p]}</span><span class="tsize">${size[p]}</span></div>
+        <div class="tprev">${prev}${t?`<button class="tx" onclick="removeThumb('${p}')" title="Remove — use the platform default">${ICON.x}</button>`:''}</div>
+        <div class="tstat ${stat}">${text}</div>
+        <div class="tacts">
+          ${p!=='tt'?`<button class="tbtn" onclick="pickImage('${p}')" title="Upload an image for ${THUMB_NAMES[p]}">${ICON.image}Image</button>`:''}
+          <button class="tbtn" onclick="openFramePicker('${p}')" title="Use a frame of the video for ${THUMB_NAMES[p]}">${ICON.frame}Frame</button>
+        </div>
+      </div>`;
+  });
+  pv.innerHTML=html;
+  document.getElementById('thumbClear').style.display = any ? 'inline-block' : 'none';
+}
+
+function clearThumb(){
+  thumbId=null; ttCoverSec=null; ttMode=''; thumbInfo={};
+  const st=document.getElementById('thumbStatus'); if(st) st.textContent='';
+  if(document.getElementById('thumbBox').style.display!=='none') renderThumbs();
+  else { const pv=document.getElementById('thumbPreviews'); if(pv) pv.innerHTML=''; }
+}
+// ── YOUTUBE DAILY COUNTER ──
+async function loadYtUsage(){
+  try{
+    const u=await (await fetch('/api/youtube/usage')).json();
+    const el=document.getElementById('ytUsage');
+    if(!el||u.limit===undefined) return;
+    const full=u.left<=0, near=!full && u.left<=Math.max(5,Math.round(u.limit*0.1));
+    el.textContent='· '+u.used+'/'+u.limit+' today';
+    el.style.color = full?'var(--red)':near?'var(--amb)':'';
+    el.title = full ? 'Daily limit reached — next upload possible in about '+Math.max(1,Math.round(u.next_free_in/3600))+' h'
+                    : u.left+' YouTube uploads left in the last 24 hours';
+  }catch(e){}
+}
+
+// (Convert switch removed — Facebook and Instagram get a smaller copy automatically on the server)
+function updConvertUi(){}
+
+function addThumbFields(fd){
+  if(mediaType!=='video') return;
+  if(checked.yt && shortEligible()) fd.append('yt_format', ytFormat);
+  if(thumbId) fd.append('thumb_id',thumbId);
+  if(ttMode) fd.append('tt_mode',ttMode);
+  if(ttMode==='frame' && ttCoverSec!=null) fd.append('tt_cover_sec',String(ttCoverSec));
+}
+
+// ── TIME ESTIMATE ──
+let currentJobId=null, estTimer=null;
+function fmtTime(sec){
+  sec=Math.max(0,Math.round(sec));
+  if(sec<60) return sec+' sec';
+  const m=Math.floor(sec/60), s=sec%60;
+  if(m<60) return m+' min'+(s&&m<10?' '+s+' sec':'');
+  return Math.floor(m/60)+' h '+(m%60)+' min';
+}
+function showTimeInfo(text){
+  const el=document.getElementById('timeInfo');
+  el.textContent=text; el.style.display=text?'block':'none';
+}
+async function updEstimate(){
+  // Only before publishing: file chosen + at least one platform
+  if(currentJobId) return;
+  const active=Object.keys(checked).filter(k=>checked[k]);
+  if(!currentFile||!active.length){showTimeInfo('');return;}
+  clearTimeout(estTimer);
+  estTimer=setTimeout(async()=>{
+    try{
+      const res=await fetch('/api/estimate',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({size_bytes:currentFile.size, media_type:mediaType, platforms:active})});
+      const e=await res.json();
+      if(currentJobId) return;
+      if(!isFinite(e.total_seconds)){ showTimeInfo(''); return; }
+      if(e.total_seconds!==lastEstSec){ lastEstSec=e.total_seconds; if(schedOn) updSchedPrev(); }
+      let txt='⏱ Estimated time: about '+fmtTime(e.total_seconds);
+      showTimeInfo(txt);
+    }catch(err){ showTimeInfo(''); }
+  },300);
+}
+
+// ── STOP UPLOAD ──
+async function stopUpload(){
+  if(!currentJobId) return;
+  const sb=document.getElementById('stopBtn');
+  sb.disabled=true; sb.textContent='Stopping…';
+  try{ await fetch('/api/upload/cancel/'+currentJobId,{method:'POST'}); }catch(e){}
+}
+
+// Step badges turn green with a ✓ once that step is done
+function updSteps(){
+  const sns=document.querySelectorAll('#pv-upload > .card .ctitle .sn');
+  const capsTyped=['yt','fb','tt','ig','x'].some(p=>checked[p]&&(document.getElementById('txt-'+p).value.trim()||(hasTitle(p)&&document.getElementById('ttl-'+p).value.trim())));
+  const done=[hasFile, Object.values(checked).some(Boolean), capsTyped,
+              !schedOn || !!(document.getElementById('sdate').value && document.getElementById('stime').value)];
+  document.getElementById('sc').textContent=Object.values(checked).filter(Boolean).length;
+  try{ updYtFmt(); }catch(e){}
+  ['yt','fb','tt','ig','x'].forEach(p=>{
+    const r=document.getElementById('pr-'+p); if(r) r.classList.toggle('off',!checked[p]);
+  });
+  updPlatStatus();
+}
+
+// After a publish has finished, the next change (new file, other platforms, schedule switch…)
+// puts the Publish panel back to its normal state: red "Publish now" button, empty bars.
+let pubFinished=false;
+let pubGen=0;                     // bumps on every reset, so old bar animations stop
+function resetPubUI(){
+  pubFinished=false; pubGen++;
+  const btn=document.getElementById('pubBtn');
+  btn.style.background=''; btn.textContent='Publish now';
+  const mb=document.getElementById('mainPb'); mb.style.width='0%'; mb.style.background='';
+  document.getElementById('progLbl').textContent='Waiting';
+  document.getElementById('progPct').textContent='0%';
+  document.getElementById('timeInfo').style.display='none';
+  document.getElementById('successMsg').classList.remove('show');
+  ['yt','fb','tt','ig','x'].forEach(p=>{
+    const bar=document.getElementById('pb-'+p), st=document.getElementById('ps-'+p);
+    bar.style.width='0%'; bar.style.background=''; bar.classList.remove('done'); delete bar.dataset.finished;
+    st.textContent='—'; st.style.color=''; st.dataset.url=''; st.title='';
+  });
+  updPlatStatus();
+}
+
+function updBtn(){ _updBtn(); try{ syncSchedBtns(); }catch(e){} }
+function _updBtn(){
+  if(publishing){                                   // never re-enable the button mid-publish
+    const b=document.getElementById('pubBtn');
+    b.disabled=true; b.textContent='Publishing…'; b.style.background='';
+    document.getElementById('pubHint').textContent='Publishing — please wait';
+    try{ updSteps(); }catch(e){}
+    return;
+  }
+  if(pubFinished && !currentJobId) resetPubUI();
+  try{ updSteps(); }catch(e){}
+  const any=Object.values(checked).some(Boolean);
+  const btn=document.getElementById('pubBtn');
+  const hint=document.getElementById('pubHint');
+  const miss=missingCaps(); markCapTabs(miss);
+  if(hasFile && miss.length){                        // every selected platform needs its caption / title
+    btn.disabled=true; btn.textContent='Publish now'; btn.style.background='';
+    hint.textContent='Write the '+miss[0].what+' in step 3'+(miss.length>1?' (+'+(miss.length-1)+' more)':'');
+    return;
+  }
+  const count=Object.values(checked).filter(Boolean).length;
+  updEstimate();
+  // AI captions are optional — users can type their own, or post without one
+  if(hasFile&&any){
+    btn.disabled=false;
+    hint.textContent=count+' platform'+(count>1?'s':'')+' selected';
+  } else {
+    btn.disabled=true;
+    if(!hasFile) hint.textContent='Upload a file first';
+    else hint.textContent='Select at least one platform';
+  }
+}
+
+// ── PUBLISH / SCHEDULE ──
+// While a publish is running, the platform / file / schedule choices are locked
+let publishing=false;
+function blockWhilePublishing(){
+  if(!publishing) return false;
+  if(typeof showToast==='function') showToast('Publishing is in progress — wait until it finishes, or press Stop.');
+  return true;
+}
+async function doPublish(){
+  if(publishing) return;
+  const miss=missingCaps();
+  if(miss.length){
+    miss.forEach(m=>document.getElementById(m.id).classList.add('bad'));
+    swCap(miss[0].p);
+    const el=document.getElementById(miss[0].id);
+    el.scrollIntoView({behavior:'smooth',block:'center'}); el.focus();
+    showToast('Required: '+miss.map(m=>m.what).join(', ')+' — write it in step 3.','err');
+    return;
+  }
+  publishing=true;
+  try{ await runPublish(); }
+  finally{ publishing=false; }
+}
+async function runPublish(){
+  const btn=document.getElementById('pubBtn');
+  btn.disabled=true;
+  const active=Object.keys(checked).filter(k=>checked[k]);
+  const fileName=document.getElementById('fname').textContent;
+  const platLabel=active.map(p=>platNames[p]).join(' · ');
+
+  if(schedOn){ btn.disabled=false; spAdd(); return; }
+  // Immediate publish — send to Flask backend
+  btn.textContent='Publishing…';
+  document.getElementById('progLbl').textContent='Uploading…';
+
+  // Animate bars while uploading
+  // Reset every bar (a previous upload may have left them green/red)
+  ['yt','fb','tt','ig','x'].forEach(p=>{
+    const bar=document.getElementById('pb-'+p);
+    bar.classList.remove('done');
+    bar.dataset.finished='';
+    bar.style.width='0%';
+    bar.style.background='';
+    const st=document.getElementById('ps-'+p);
+    st.textContent='Off'; st.style.color=''; st.title=''; st.dataset.url='';
+  });
+  document.getElementById('mainPb').style.width='0%';
+  document.getElementById('mainPb').style.background='';
+  document.getElementById('progPct').textContent='0%';
+  document.getElementById('successMsg').classList.remove('show');
+  active.forEach(p=>{
+    document.getElementById('pb-'+p).style.background='var(--amb)';   // amber = in progress
+    document.getElementById('ps-'+p).textContent='...';
+    document.getElementById('ps-'+p).style.color='var(--amb)';
+  });
+
+  // Build form data with file + captions
+  const formData = new FormData();
+  formData.append('file', currentFile);
+  formData.append('media_type', mediaType);
+  formData.append('platforms', JSON.stringify(active));
+  const captions={};
+  active.forEach(p=>{ captions[p]=capPayload(p); });
+  formData.append('captions', JSON.stringify(captions));
+  addThumbFields(formData);
+
+  try{
+    // Animate progress bars while waiting
+    active.forEach(p=>animBar('pb-'+p,0,80,2000));
+    // 1) Send the file — the server starts publishing in the background
+    document.getElementById('progLbl').textContent='Sending file to server…';
+    const res = await fetch('/api/upload',{method:'POST',body:formData});
+    const start = await res.json();
+    if(!start.job_id) throw new Error(start.error||'Server did not start the upload');
+    currentJobId=start.job_id;
+    const stopBtn=document.getElementById('stopBtn');
+    stopBtn.style.display='block'; stopBtn.disabled=false; stopBtn.textContent='■ Stop uploading';
+    document.getElementById('progLbl').textContent='Preparing video & publishing…';
+
+    // 2) Ask the server every 2 s which platforms have finished
+    const markPlatform=(p,r)=>{
+      const bar=document.getElementById('pb-'+p), st=document.getElementById('ps-'+p);
+      if(bar.dataset.finished) return;           // already shown for this upload
+      bar.dataset.finished='1';
+      bar.style.width='100%';
+      bar.style.background= r.success ? 'var(--grn)' : 'var(--red)';
+      if(r.success) bar.classList.add('done');
+      st.textContent= r.success ? (r.url?'Open ↗':'Done ✓') : 'Failed';
+      st.dataset.url = (r.success && r.url) ? r.url : '';
+      document.getElementById('pr-'+p).classList.toggle('link',!!st.dataset.url);
+      if(st.dataset.url) document.getElementById('pr-'+p).title='Open the '+platNames[p]+' post';
+      st.style.color= r.success ? 'var(--grn)' : 'var(--red)';
+      st.title = r.success ? (r.note||'') : (r.error||'');
+    };
+    let data;
+    while(true){
+      await new Promise(r=>setTimeout(r,2000));
+      const sres = await fetch('/api/upload/status/'+start.job_id);
+      data = await sres.json();
+      if(sres.status===404) throw new Error('The server restarted during the upload, so its progress was lost. Check the Flask terminal and publish again.');
+      if(data.error && !data.results) throw new Error(data.error);
+      const finished=Object.keys(data.results||{});
+      finished.forEach(p=>markPlatform(p,data.results[p]));
+
+      // Live progress of platforms still running (YouTube/Facebook/TikTok send %, Instagram says "processing")
+      active.forEach(p=>{
+        if(finished.includes(p)) return;
+        const pr=(data.progress||{})[p];
+        if(!pr) return;
+        const bar=document.getElementById('pb-'+p), st=document.getElementById('ps-'+p);
+        if(pr.pct!==null&&pr.pct!==undefined) bar.style.width=Math.max(5,pr.pct)+'%';
+        st.textContent=pr.text||'...';
+      });
+
+      // Overall: average of each platform's progress
+      let sum=0;
+      active.forEach(p=>{
+        if(finished.includes(p)) sum+=100;
+        else { const pr=(data.progress||{})[p]; sum+= (pr&&pr.pct!=null)? pr.pct*0.95 : 0; }
+      });
+      const pct=Math.round(sum/active.length);
+      document.getElementById('mainPb').style.width=pct+'%';
+      document.getElementById('progPct').textContent=pct+'%';
+
+      const stage=data.stopping?'Stopping…':('Publishing… '+finished.length+'/'+active.length+' done');
+      document.getElementById('progLbl').textContent=stage;
+
+      // Time: elapsed + estimated remaining
+      const el=data.elapsed_seconds||0, est=data.estimate_seconds||start.estimate_seconds||0;
+      let left=est-el;
+      if(pct>10){                       // once there is real progress, project from it
+        const projected=el*100/pct-el;
+        left=(left>0)? (left+projected)/2 : projected;
+      }
+      showTimeInfo('⏱ '+fmtTime(el)+' elapsed · '+(left>5?'about '+fmtTime(left)+' left':'almost done…'));
+      if(data.done) break;
+    }
+    currentJobId=null;
+    document.getElementById('stopBtn').style.display='none';
+    loadYtUsage();
+    showTimeInfo('⏱ Finished in '+fmtTime(data.elapsed_seconds||0));
+    document.getElementById('mainPb').style.width='100%';
+    document.getElementById('progPct').textContent='100%';
+
+    // Stopped by the user
+    if(data.stopped){
+      active.forEach(p=>{
+        const r=data.results?.[p];
+        if(r&&r.cancelled){
+          const bar=document.getElementById('pb-'+p), st=document.getElementById('ps-'+p);
+          bar.style.background='var(--dim)'; st.textContent='Stopped'; st.style.color='var(--mut)';
+        }
+      });
+      const posted=active.filter(p=>data.results?.[p]?.success).map(p=>platNames[p]);
+      btn.disabled=false; btn.textContent='Publish now'; btn.style.background='';
+      document.getElementById('progLbl').textContent='Stopped';
+      const sm=document.getElementById('successMsg');
+      sm.textContent='⏹ Upload stopped.'+(posted.length?' Already posted before you stopped: '+posted.join(', ')+' (those stay online).':' Nothing was posted.');
+      sm.style.background='rgba(245,158,11,.1)';sm.style.color='var(--amb)';sm.style.borderColor='rgba(245,158,11,.3)';
+      sm.classList.add('show');
+      addHistory(fileName,active,new Date().toISOString().split('T')[0],'Stopped');
+      pubFinished=true;
+      return;
+    }
+
+    // Show the real result if any platform failed
+    const failed=active.filter(p=>!data.results?.[p]?.success);
+    if(failed.length){
+      btn.disabled=false;
+      btn.textContent='Publish now';
+      btn.style.background='';
+      document.getElementById('progLbl').textContent='Failed';
+      const sm=document.getElementById('successMsg');
+      sm.textContent='✗ Failed: '+failed.map(p=>platNames[p]+' — '+(data.results?.[p]?.error||'unknown error')).join(' | ');
+      sm.style.background='rgba(239,68,68,.1)';sm.style.color='var(--red)';sm.style.borderColor='rgba(239,68,68,.3)';
+      sm.classList.add('show');
+      addHistory(fileName,active,new Date().toISOString().split('T')[0],'Failed');
+      pubFinished=true;
+      return;
+    }
+
+    btn.textContent='✓ Published!';
+    btn.style.background='var(--grn)';
+    document.getElementById('progLbl').textContent='All done!';
+    document.getElementById('pubHint').textContent='Published to '+active.length+' platform'+(active.length>1?'s':'');
+    const sm=document.getElementById('successMsg');
+    sm.classList.remove('show');      // no banner on success — the green button and status bars show it
+    const today=new Date().toISOString().split('T')[0];
+    addHistory(fileName,active,today,'Done');
+    pubFinished=true;
+    document.getElementById('pubHint').textContent='Change the file or platforms to publish again';
+  }catch(e){
+    currentJobId=null;
+    document.getElementById('stopBtn').style.display='none';
+    btn.disabled=false;
+    btn.textContent='Publish now';
+    alert('Upload failed — make sure Flask server is running.\n'+e.message);
+  }
+}
+
+// ── ANIMATE PROGRESS BAR ──
+function animBar(id,from,to,dur){
+  return new Promise(res=>{
+    const el=document.getElementById(id);
+    const start=performance.now(), gen=pubGen;
+    function step(now){
+      if(el.dataset.finished||gen!==pubGen){res();return;}   // platform already finished — stop animating
+      const p=Math.min((now-start)/dur,1);
+      el.style.width=(from+(to-from)*p)+'%';
+      if(p<1) requestAnimationFrame(step);else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// ── ADD TO HISTORY TABLE ──
+function addHistory(){ loadHistory(); refreshSide(); }      // history now comes from the server (with post links)
+
+// ── RENDER SCHEDULE TABLE ──
+let schedRefreshTimer=null;
+async function renderSchedTable(){
+  const tbody=document.getElementById('schedBody');
+  const empty=document.getElementById('schedEmpty');
+  let rows=[];
+  try{
+    const res=await fetch('/api/schedule?all=1',{cache:'no-store'});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||('server error '+res.status));
+    rows=data.schedule||[];
+  }catch(e){
+    tbody.innerHTML=''; empty.textContent='Could not load scheduled posts ('+e.message+') — check the app window for errors.'; empty.style.display='block'; return;
+  }
+  const waiting=rows.filter(r=>r.status==='pending'||r.status==='running');
+  const finished=rows.filter(r=>!(r.status==='pending'||r.status==='running')).reverse();
+  rows=waiting.concat(finished);
+  ssC=waiting.length; document.getElementById('ss').textContent=ssC;
+  tbody.innerHTML='';
+  clearTimeout(schedRefreshTimer);
+  if(!rows.length){ empty.textContent='No scheduled posts yet — on the Upload page, press "Schedule for later".'; empty.style.display='block'; return; }
+  empty.style.display='none';
+
+  const badge={pending:['sp-sched','Scheduled'],running:['sp-sched','Posting…'],done:['sp-done','Done'],
+               partial:['sp-fail','Partly failed'],failed:['sp-fail','Failed'],missed:['sp-fail','Missed'],stopped:['sp-fail','Stopped']};
+  const esc=escH;
+  let anyRunning=false, html='';
+  let nextLiveAt=Infinity;                   // earliest go-live time still in the future
+  rows.forEach((item,i)=>{ try{
+    if(i===0 && waiting.length) html+=`<div class="lgroup">Upcoming<span>${waiting.length}</span></div>`;
+    if(i===waiting.length && finished.length) html+=`<div class="lgroup">Finished<span>${finished.length}</span></div>`;
+    const live=item.live||null;
+    if(item.status==='running') anyRunning=true;
+    const results = item.result || (live&&live.results) || {};
+    // platform chips: grey = waiting, blue = uploading, green = posted (click to open), red = failed
+    const [d,t]=(item.scheduled_at||'').split(' ');
+    const goLive=d?new Date(d+'T'+t):null;
+    const notLiveYet = goLive && Date.now() < goLive.getTime();
+    if(notLiveYet && goLive.getTime() < nextLiveAt) nextLiveAt = goLive.getTime();
+    const chips=(item.platforms||[]).map(p=>{
+      const r=results[p], ico=`<i style="background:${H_BG[p]}">${H_ICON[p]}</i>`;
+      // uploaded but held until the go-live time: the link only works after that, so no link yet
+      if(r&&r.success&&notLiveYet)
+        return `<span class="pchip ok" title="${H_NAME[p]} has the video — it goes live at ${fmt12(t)}; the link opens after that">${ico}${H_NAME[p]} ✓ · live at ${fmt12(t)}</span>`;
+      if(r&&r.success) return r.url
+        ? `<a class="pchip ok" href="${esc(r.url)}" target="_blank" rel="noopener" title="Open the ${H_NAME[p]} post${r.note?' — '+esc(r.note):''}">${ico}${H_NAME[p]} ↗</a>`
+        : `<span class="pchip ok" title="${H_NAME[p]} — posted${r.note?' — '+esc(r.note):''}">${ico}${H_NAME[p]} ✓</span>`;
+      if(r&&!r.success) return `<span class="pchip bad" title="${esc(r.error||'failed')}">${ico}${H_NAME[p]} ✕</span>`;
+      if(item.status==='running'){
+        const pr=live&&live.progress&&live.progress[p];
+        const txt=pr?(pr.pct!=null?pr.pct+'%':pr.text):'…';
+        return `<span class="pchip run">${ico}${H_NAME[p]} · ${esc(txt)}</span>`;
+      }
+      return `<span class="pchip">${ico}${H_NAME[p]}</span>`;
+    }).join('');
+
+    const [cls,label]=badge[item.status]||['sp-fail',item.status];
+    // scheduled with too little notice -> some platforms may go live a little late
+    let tag='';
+    if(goLive && item.created_at){
+      const mins=Math.round((goLive-new Date(item.created_at.replace(' ','T')))/60000);
+      if(mins>=0 && mins<20) tag=`<span class="ltag" title="Scheduled only ${mins} min before going live — the upload needs about 20 min, so some platforms may have gone live a little late">Short notice · ${mins} min</span>`;
+    }
+    // live progress while publishing + failure reasons
+    let extra='';
+    if(item.status==='running'){
+      const plats=item.platforms||[]; let sum=0;
+      plats.forEach(p=>{ const r=results[p]; const pr=live&&live.progress&&live.progress[p];
+        sum += r ? 100 : (pr&&pr.pct!=null ? pr.pct*0.95 : 0); });
+      const pct=plats.length?Math.round(sum/plats.length):0;
+      const stage = live&&live.stopping ? 'Stopping…' : 'Uploading';
+      extra=`<div class="slive"><div style="width:${Math.max(3,pct)}%"></div></div>
+             <div class="ssub">${stage} · ${pct}% · ${fmtTime(live?live.elapsed_seconds:0)} elapsed</div>`;
+    }
+    const general=results._;
+    if(general&&!general.success) extra+=`<div class="serr">${esc(general.error)}</div>`;
+    if(item.status!=='running'){
+      (item.platforms||[]).forEach(p=>{ const r=results[p];
+        if(r&&!r.success&&!r.cancelled) extra+=`<div class="serr"><b>${H_NAME[p]}:</b> ${esc((r.error||'failed').slice(0,160))}</div>`; });
+    }
+    const action = item.status==='pending' ? `<button type="button" class="bg lact" onclick="cancelSched(${item.id})">Cancel</button>`
+                 : item.status==='running' ? `<button type="button" class="bg lact" onclick="cancelSched(${item.id})" style="color:var(--red);border-color:var(--redb);">■ Stop</button>`
+                 : `<button type="button" class="bg lact" onclick="cancelSched(${item.id})" title="Remove from this list">Remove</button>`;
+    const img=item.media_type==='image';
+    html+=`<div class="lrow srow">
+      <div class="ltime"><b>${t?fmt12(t):''}</b><span>${goLive?dayLabel(goLive):''}</span></div>
+      <div class="linfo"><div class="lname" title="${esc(item.filename)}">${esc(item.filename)}</div>
+        <div class="lmeta"><span>${img?SVG_IMG:SVG_VID} ${img?'Photo':'Video'}</span>${tag}</div>
+        <div class="schips2">${chips}</div>${extra}</div>
+      <div class="lstat"><span class="sp ${cls}">${label}</span>${action}</div>
+    </div>`;
+  }catch(err){
+    console.error('Schedule row', item && item.id, err);
+    html+=`<div class="lrow"><div class="linfo"><div class="lname">${escH((item&&item.filename)||'Scheduled post')}</div>
+      <div class="serr">This post could not be shown (${escH(err.message)})</div></div>
+      <div class="lstat"><button type="button" class="bg lact" onclick="cancelSched(${Number(item&&item.id)||0})">Remove</button></div></div>`;
+  } });
+  tbody.innerHTML=html;
+  // re-draw right after the next go-live time so its chips become clickable links
+  clearTimeout(window._liveFlip);
+  if(nextLiveAt!==Infinity) window._liveFlip=setTimeout(renderSchedTable, Math.min(nextLiveAt-Date.now()+2000, 2147483000));
+
+  // refresh: every 3 s while something is publishing, otherwise every 15 s (only while the page is open)
+  if(document.getElementById('pv-schedule').classList.contains('show')){
+    schedRefreshTimer=setTimeout(renderSchedTable, anyRunning?3000:15000);
+  }
+}
+async function cancelSched(id){
+  try{ await fetch('/api/schedule/'+id,{method:'DELETE'}); }catch(e){}
+  renderSchedTable();
+}
+
+// ── PLATFORM STATUS DOTS ──
+async function loadPlatformDots(){
+  try{
+    const res  = await fetch('/api/tokens');
+    const data = await res.json();
+    // map: dot-id → which env key means "this platform is configured"
+    const map = {
+      'dot-yt': data['YOUTUBE_REFRESH_TOKEN'],
+      'dot-fb': data['META_ACCESS_TOKEN'],
+      'dot-tt': data['TIKTOK_ACCESS_TOKEN'],
+      'dot-ig': data['META_IG_ACCOUNT_ID'],
+      'dot-x':  data['X_CONNECTED'],
+    };
+    for(const [id, val] of Object.entries(map)){
+      const el = document.getElementById(id);
+      if(!el) continue;
+      const p=id.slice(4), ok = val===true || (typeof val==='string' && !!val.trim());
+      platConnected[p]=ok;
+      el.textContent = ok ? 'Connected' : 'Not set';
+      el.className = 'pstate '+(ok?'ok':'bad');
+      el.parentElement.title = ok ? platNames[p]+' is connected' : platNames[p]+' is not connected — add its token on the API Tokens page';
+    }
+    updPlatStatus();
+  }catch(e){
+    // server not reachable — leave dots grey
+  }
+}
+
+// ── SIDE PANEL HELPERS ──
+const platConnected={};
+// Platform status row: info only — after posting, a row with a link opens that post
+function statusRowClick(p){
+  const st=document.getElementById('ps-'+p);
+  if(st.dataset.url) window.open(st.dataset.url,'_blank','noopener');
+}
+// Idle words in Platform status: Ready / Off / Not set
+function updPlatStatus(){
+  if(publishing || pubFinished) return;
+  ['yt','fb','tt','ig','x'].forEach(p=>{
+    const st=document.getElementById('ps-'+p), row=document.getElementById('pr-'+p);
+    if(!st) return;
+    let t, c;
+    if(platConnected[p]===false){ t='Not set'; c='var(--red)'; }
+    else if(checked[p]){ t='Ready'; c='var(--txt)'; }
+    else { t='Off'; c=''; }
+    st.textContent=t; st.style.color=c; st.title='';
+    if(row){ row.title = platConnected[p]===false ? platNames[p]+' is not connected — add its token on the API Tokens page' : ''; row.classList.remove('link'); }
+  });
+}
+function jumpToPlatforms(){
+  goPage('upload');
+  const el=document.getElementById('pc-yt');
+  if(el){ el.closest('.card')?.scrollIntoView({behavior:'smooth',block:'center'}); }
+}
+// Spinning Refresh buttons
+async function refreshBtn(btn,fn){
+  if(btn.classList.contains('spin')) return;
+  btn.classList.add('spin'); btn.disabled=true;
+  try{ await Promise.all([fn(), new Promise(r=>setTimeout(r,500))]); } finally { btn.classList.remove('spin'); btn.disabled=false; }
+}
+function ago(d){
+  const s=Math.max(0,(Date.now()-d)/1000);
+  if(s<60) return 'just now';
+  if(s<3600) return Math.floor(s/60)+' min ago';
+  if(s<86400) return Math.floor(s/3600)+' h ago';
+  return dayLabel(d);
+}
+// Today's numbers + Recent activity, read from the server
+async function refreshSide(){
+  let hist=[], sched=[];
+  try{ hist=(await (await fetch('/api/history')).json()).history||[]; }catch(e){}
+  try{ sched=(await (await fetch('/api/schedule?all=1')).json()).schedule||[]; }catch(e){}
+  const today=new Date(); today.setHours(0,0,0,0);
+  const when=r=>r.created_at?new Date(r.created_at.replace(' ','T')):null;
+  const todays=hist.filter(r=>{ const d=when(r); return d && d>=today; });
+  let posts=0;
+  todays.forEach(r=>{ let res={}; try{ res=JSON.parse(r.results||'{}')||{}; }catch(e){}
+    let pl=[]; try{ pl=JSON.parse(r.platforms||'[]'); }catch(e){}
+    posts += r.results ? Object.keys(res).filter(k=>k!=='_'&&res[k]&&res[k].success).length : (r.status==='Done'?pl.length:0); });
+  document.getElementById('sv').textContent=todays.length;
+  document.getElementById('sp3').textContent=posts;
+  ssC=sched.filter(r=>r.status==='pending'||r.status==='running').length;
+  document.getElementById('ss').textContent=ssC;
+  // Recent activity: last 4 uploads
+  const feed=document.getElementById('activityFeed');
+  if(!hist.length){ feed.innerHTML='<div class="qempty">No activity yet — your uploads will show here.</div>'; return; }
+  feed.innerHTML=hist.slice(0,4).map(r=>{
+    let pl=[]; try{ pl=JSON.parse(r.platforms||'[]'); }catch(e){}
+    const d=when(r), st=r.status||'';
+    const cls=st==='Done'?'sp-done':st==='Scheduled'?'sp-sched':'sp-fail';
+    const img=r.media_type==='image';
+    return `<button type="button" class="actitem" onclick="goPage('history')" title="${escH(r.filename)}">
+      <span class="acticon">${img?SVG_IMG:SVG_VID}</span>
+      <span class="actinfo"><span class="actname">${escH(r.filename)}</span>
+        <span class="actmeta">${pl.map(p=>'<i style="background:'+DOTC[p]+'"></i>').join('')}<span>${d?ago(d):''}</span></span></span>
+      <span class="sp ${cls}">${escH(st)}</span></button>`;
+  }).join('');
+}
+const DOTC={yt:'#FF3B30',fb:'#3B82F6',tt:'#25F4EE',ig:'#E1306C',x:'#9CA3AF'};
+// Clock in the top bar
+function tickClock(){
+  const d=new Date();
+  document.getElementById('tclock').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+}
+
+// ── Phone/tablet Publish bar: copies the right-panel Publish button ──
+function mbClick(){
+  const stop=document.getElementById('stopBtn');
+  if(stop && stop.style.display!=='none' && !stop.disabled) stopUpload(); else doPublish();
+}
+function syncMbar(){
+  const pb=document.getElementById('pubBtn'), stop=document.getElementById('stopBtn'), mb=document.getElementById('mbBtn');
+  const stopping = stop && stop.style.display!=='none';
+  mb.textContent = stopping ? '■ Stop' : pb.textContent;
+  mb.disabled = stopping ? stop.disabled : pb.disabled;
+  mb.classList.toggle('stop', !!stopping);
+  document.getElementById('mbSched').style.display = (publishing||stopping) ? 'none' : '';
+  mb.style.background = stopping ? '' : pb.style.background;
+  const pct=document.getElementById('progPct').textContent;
+  document.getElementById('mbLbl').textContent = (publishing||pubFinished)
+      ? document.getElementById('progLbl').textContent+' · '+pct
+      : document.getElementById('pubHint').textContent;
+  document.getElementById('mbPb').style.width = document.getElementById('mainPb').style.width||'0%';
+  document.getElementById('mbPb').style.background = document.getElementById('mainPb').style.background||'';
+}
+(function(){
+  const mo=new MutationObserver(()=>syncMbar());
+  ['pubBtn','stopBtn','pubHint','progLbl','progPct','mainPb'].forEach(id=>{
+    const el=document.getElementById(id); if(el) mo.observe(el,{attributes:true,childList:true,characterData:true,subtree:true});
+  });
+})();
+
+// ── INIT ──
+updCapFields();buildReq();updBtn();loadPlatformDots();updConvertUi();renderSchedTable();loadYtUsage();setInterval(loadYtUsage,60000);
+refreshSide(); setInterval(refreshSide,60000);
+tickClock(); setInterval(tickClock,15000); syncMbar();
+if(location.hash==='#tokens'){ goPage('tokens'); history.replaceState(null,'',location.pathname); }
+
+// ── Friendly messages (replace the browser's alert pop-ups) ──
+(function(){
+  const box=document.createElement('div'); box.id='toasts'; box.setAttribute('role','status'); box.setAttribute('aria-live','polite');
+  document.body.appendChild(box);
+  window.showToast=function(msg,kind){
+    const t=document.createElement('div');
+    const m=String(msg);
+    t.className='toast '+(kind||(/fail|error|could not|not set|refused/i.test(m)?'err':''));
+    t.textContent=m;
+    const x=document.createElement('button'); x.textContent='✕'; x.setAttribute('aria-label','Close'); x.onclick=()=>t.remove();
+    t.appendChild(x); box.appendChild(t);
+    setTimeout(()=>t.remove(), Math.min(12000, 4000+m.length*40));
+  };
+  window.alert=function(msg){ window.showToast(msg); };
+})();
+
+// ── Dark / light mode switch (remembered per browser) ──
+const MOON='<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+const SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+function applyTheme(light){
+  if(light) document.documentElement.dataset.theme='light';
+  else delete document.documentElement.dataset.theme;
+  const b=document.getElementById('modeBtn');
+  if(b){
+    b.setAttribute('aria-checked', String(!light));
+    document.getElementById('modeIco').innerHTML = light ? SUN : MOON;
+    document.getElementById('modeLbl').textContent = light ? 'Light mode' : 'Dark mode';
+    b.title = light ? 'Light mode is on — click for dark mode' : 'Dark mode is on — click for light mode';
+  }
+}
+function toggleTheme(){
+  const light = document.documentElement.dataset.theme!=='light';
+  applyTheme(light);
+  try{ localStorage.setItem('ep-theme', light?'light':'dark'); }catch(e){}
+}
+applyTheme(document.documentElement.dataset.theme==='light');
+</script>
+</body>
+</html>

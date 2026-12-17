@@ -1,0 +1,28 @@
+# Express Publisher — install everything with:
+#   pip install -r requirements.txt
+
+# Web app (the page + API)
+flask
+flask-cors
+
+# AI captions
+anthropic
+
+# YouTube
+google-api-python-client
+google-auth
+
+# Facebook, Instagram, TikTok, X (all use plain web requests)
+requests
+
+# Scheduled posts (version 4 changed everything, so stay on 3.x)
+apscheduler>=3.10,<4
+
+# Reads the .env settings file
+python-dotenv
+
+# Video conversion (brings its own ffmpeg — nothing else to install)
+imageio-ffmpeg
+
+# Thumbnails and Instagram photo fitting
+pillow
